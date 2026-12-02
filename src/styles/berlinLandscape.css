@@ -1,0 +1,205 @@
+/* /berlin-landscape — logo pins, Kiez labels and org cards. */
+
+.bl-page .leaflet-container {
+  font-family: inherit;
+  background: #e9e9df;
+}
+
+.bl-pin-wrap {
+  background: transparent;
+  border: 0;
+}
+
+.bl-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: #fff;
+  border: 3px solid #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.bl-pin img {
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.bl-pin:hover,
+.leaflet-marker-icon:focus-visible .bl-pin {
+  transform: scale(1.1);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+}
+
+.leaflet-marker-icon:focus-visible {
+  outline: none;
+}
+
+.bl-pin-fallback {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #111;
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-size: 0.85rem;
+}
+
+/* Red neighbourhood labels, as on the printed map. */
+.bl-area {
+  background: transparent;
+  border: 0;
+}
+
+.bl-area-pill {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  border-radius: 9999px;
+  background: #d62f2b;
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+  padding: 6px 10px;
+  transition: opacity 160ms ease;
+  box-shadow: 0 3px 10px rgba(214, 47, 43, 0.3);
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .bl-area-pill {
+    font-size: 15px;
+    padding: 8px 14px;
+  }
+}
+
+/* Org card */
+.bl-popup .leaflet-popup-content-wrapper {
+  border-radius: 18px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.2);
+  padding: 0;
+}
+
+.bl-popup .leaflet-popup-content {
+  margin: 0;
+  width: auto !important;
+}
+
+.bl-popup .leaflet-popup-close-button {
+  top: 8px !important;
+  right: 8px !important;
+  color: #9ca3af !important;
+}
+
+.bl-card {
+  padding: 16px 16px 14px;
+  font-size: 13px;
+  color: #374151;
+}
+
+.bl-card-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding-right: 16px;
+}
+
+.bl-card-logo {
+  flex: none;
+  display: flex;
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.bl-card-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bl-card-name {
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.25;
+  color: #111827;
+}
+
+.bl-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.bl-tag {
+  border-radius: 9999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.bl-tag-science {
+  background: #e0ecfb;
+  color: #1e4f8a;
+}
+
+.bl-tag-safety {
+  background: #fde8e7;
+  color: #a3231f;
+}
+
+.bl-tag-frontier {
+  background: #ececf3;
+  color: #3f3f5a;
+}
+
+.leaflet-container .bl-card-blurb {
+  margin: 12px 0 6px;
+  line-height: 1.5;
+}
+
+.leaflet-container .bl-card-address {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.leaflet-container a.bl-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 9999px;
+  background: #111827;
+  color: #fff;
+  padding: 7px 14px;
+  font-weight: 600;
+  font-size: 12.5px;
+  text-decoration: none;
+}
+
+.leaflet-container a.bl-card-link:hover {
+  background: #d62f2b;
+}
+
+.bl-toggles {
+  scrollbar-width: none;
+}
+
+.bl-toggles::-webkit-scrollbar {
+  display: none;
+}
