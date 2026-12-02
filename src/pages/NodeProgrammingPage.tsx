@@ -13,7 +13,7 @@
  */
 
 import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
-import { ArrowLeft, CalendarDays, Users, ShieldCheck, UserCircle2, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, CalendarDays, Map as MapIcon, Users, ShieldCheck, UserCircle2, ChevronLeft, ChevronRight } from "lucide-react";
 import foresightIconUrl from "../assets/Foresight_RGB_Icon_Black.png?url";
 import { NodeSlug, NodeEvent, RSVPStatus } from "../types/events";
 import { Person } from "../types";
@@ -90,6 +90,8 @@ interface NodeProgrammingPageProps {
   identity: Identity | null;
   onNavigateHome: () => void;
   onNavigateNode: (slug: NodeSlug) => void;
+  /** Berlin only: opens the unlisted /berlin-landscape map. */
+  onOpenLandscape?: () => void;
   onShowEventOnMap?: (eventId: string, goingPersonIds: string[]) => void;
   onViewPersonDetails?: (personId: string, context: { peopleIds: string[]; label: string }) => void;
   /** When false, the page does not render its own header (global AppHeader is shown above). */
@@ -104,6 +106,7 @@ export function NodeProgrammingPage({
   identity,
   onNavigateHome,
   onNavigateNode,
+  onOpenLandscape,
   onShowEventOnMap,
   onViewPersonDetails,
   showPageHeader = true,
@@ -504,9 +507,21 @@ export function NodeProgrammingPage({
       ) : (
         <div className="border-b border-gray-200 flex-shrink-0" style={headerStyle}>
           <div className={cn(pageShellClassName, "py-4 sm:py-5")}>
-            <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight">
-              {node.city} Programming
-            </h1>
+            <div className="flex items-center justify-between gap-3">
+              <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight">
+                {node.city} Programming
+              </h1>
+              {node.slug === "berlin" && onOpenLandscape ? (
+                <button
+                  type="button"
+                  onClick={onOpenLandscape}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-300/80 bg-white/70 px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm transition-colors hover:bg-white hover:text-gray-900 sm:text-sm"
+                >
+                  <MapIcon className="size-3.5 sm:size-4" />
+                  Berlin landscape
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
       )}

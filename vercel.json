@@ -23,6 +23,7 @@
     { "source": "/.well-known/oauth-authorization-server/:path*", "destination": "/api/assistant?route=authorization-server" },
     { "source": "/checkin/:slug*", "destination": "/index.html" },
     { "source": "/berlin", "destination": "/index.html" },
+    { "source": "/berlin-landscape", "destination": "/index.html" },
     { "source": "/sf", "destination": "/index.html" },
     { "source": "/global", "destination": "/index.html" },
     { "source": "/profile", "destination": "/index.html" },

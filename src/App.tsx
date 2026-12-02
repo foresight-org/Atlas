@@ -37,6 +37,7 @@ import { BugReportLink } from "./components/BugReportLink";
 import { useIsMobile } from "./components/ui/use-mobile";
 import { Z_INDEX_LOADING, Z_INDEX_ERROR } from "./constants/zIndex";
 import { NodeProgrammingPage } from "./pages/NodeProgrammingPage";
+import { BerlinLandscapePage } from "./pages/BerlinLandscapePage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
 import { CalendarPage } from "./pages/CalendarPage";
@@ -252,7 +253,7 @@ export default function App() {
   // Keep SPA routing in sync with browser history
   useEffect(() => {
     const handlePop = () => setRoute(getRoutePath());
-    const knownRoutes = ["/", "/berlin", "/sf", "/global", "/profile", "/connections", "/calendar", "/open-to-meet", "/stats", "/guests", "/claim", "/join", "/access", "/privacy", "/polls", "/community", "/assistant"];
+    const knownRoutes = ["/", "/berlin", "/berlin-landscape", "/sf", "/global", "/profile", "/connections", "/calendar", "/open-to-meet", "/stats", "/guests", "/claim", "/join", "/access", "/privacy", "/polls", "/community", "/assistant"];
     const current = getRoutePath();
     // Check-in routes are dynamic (/checkin/berlin, /checkin/sf, /checkin/global)
     // so we match them with a prefix rather than an exact list entry. Bare
@@ -732,6 +733,8 @@ export default function App() {
   const isGuestsRoute = route === "/guests";
   const isAssistantRoute = route === "/assistant";
   const isMapRoute = route === "/" || route === "";
+  /** Unlisted: Berlin AI / frontier-tech landscape map, linked from the Berlin programming page. */
+  const isBerlinLandscapeRoute = route === "/berlin-landscape";
   /** Magic-link onboarding + privacy — no chrome; the form needs the full viewport. */
   const isTokenOnboardingRoute =
     !identity && (isClaimRoute || isJoinRoute || isAccessRoute || isPrivacyRoute || isCommunityRoute || isAssistantRoute);
@@ -814,6 +817,7 @@ export default function App() {
         setDetailNavContext(context);
       }}
       showPageHeader={false}
+      onOpenLandscape={() => navigate("/berlin-landscape")}
     />
   ) : isProfileRoute ? (
     <ProfilePage
@@ -977,6 +981,16 @@ export default function App() {
       </div>
     </>
   );
+
+  // Public, chrome-less: the landscape is a shareable map of public orgs.
+  if (isBerlinLandscapeRoute) {
+    return (
+      <>
+        <BerlinLandscapePage onBack={() => navigate("/berlin")} />
+        <Toaster />
+      </>
+    );
+  }
 
   /*
    * Signed-out experience:

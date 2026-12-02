@@ -1,0 +1,45 @@
+# Berlin landscape (`/berlin-landscape`)
+
+An interactive map of Berlin's AI-for-science, AI-safety and AI & frontier-tech
+orgs. It is unlisted: the only entry point is the **Berlin landscape** button on
+the Berlin programming page (`/berlin`). The page is public (no sign-in), so the
+link can be shared with partners.
+
+## Views (toggles)
+
+| Toggle | Shows orgs tagged |
+|---|---|
+| Science & Safety (default) | `science` or `safety` |
+| AI for Science | `science` |
+| AI Safety | `safety` |
+| AI & Frontier Tech | `frontier` |
+
+Each view has its own URL: `/berlin-landscape?view=science`, `?view=safety`, `?view=frontier`.
+
+## Updating
+
+Everything lives in two places:
+
+1. **`src/data/berlinLandscape.ts`**: one entry per org (`id`, `name`, `blurb`,
+   `tags`, `address`, `lat`, `lng`, `website`, optional `outskirts`). The file
+   header explains each field. `LANDSCAPE_AREAS` holds the red Kiez labels.
+2. **`src/assets/berlin-landscape/logos/<id>.webp`**: a round 200×200 logo
+   (white or brand-coloured circle, transparent outside). Logos are bundled by
+   Vite, so a renamed or missing file just falls back to a text badge.
+
+`outskirts: true` keeps a place on the map (Dahlem, Potsdam, Adlershof, Leipzig)
+without pulling the first view out of the city centre. The "Show N outside the
+centre" button zooms out to include them.
+
+## How the pins work
+
+- Same OpenStreetMap tiles as the main Atlas map.
+- Orgs at the same address (e.g. CIC Berlin, Lohmühlenstraße 65) are fanned out
+  in screen space after every zoom, with a thin leader line to the real address.
+- Desktop: hover a pin for its card (blurb + link), click to keep it open.
+  Touch: tap to open, tap the map to close.
+
+## Static images
+
+`public/berlin-landscape/*.jpg` are the print versions (landscape banner and
+portrait) linked from the "map image" download in the headline card.
