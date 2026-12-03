@@ -17,7 +17,7 @@ link can be shared with partners.
 
 Each view has its own URL: `/berlin-landscape?view=all`, `?view=science`, `?view=safety`, `?view=frontier`. The default omits the query.
 
-The page uses the Atlas header, so Map and Programming stay one tap away. Neighbourhood labels and the selected toggle use the Berlin node's amber-and-sky pastel, the same family as the rest of the app.
+The page uses the Atlas header, footer, and bug-report button, so it is another page of the app. Neighbourhood labels and the selected toggle use the same blue-to-violet pill as the active item in that header.
 
 ## Updating
 

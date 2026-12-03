@@ -398,7 +398,7 @@ const LANDSCAPE_ORGS = [
   {
     id: "cic",
     name: "CIC Berlin",
-    blurb: "13,000 m² innovation campus in the L65 factory; home of the Foresight Node, Æthos, AI Safety Berlin and #ai_berlin.",
+    blurb: "13,000 m² campus in the L65 factory. Home of the Foresight Node, Æthos, AI Safety Berlin and the #ai_berlin hub. Venture Café meets here on Thursdays.",
     tags: [
       "frontier"
     ],
@@ -411,7 +411,7 @@ const LANDSCAPE_ORGS = [
   {
     id: "aiberlin",
     name: "#ai_berlin hub",
-    blurb: "Berlin Partner's AI community hub at CIC; newsletter, events and the ai.berlin calendar.",
+    blurb: "Berlin Partner's public AI platform. The hub at CIC hosts events, workshops and office hours, and ai.berlin keeps a directory of the city's AI companies and labs.",
     tags: [
       "frontier"
     ],

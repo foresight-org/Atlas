@@ -791,7 +791,7 @@ export default function App() {
     !isLocationSetupDismissed(signedInPerson?.id ?? "");
 
   const mainContent = isBerlinLandscapeRoute ? (
-    <BerlinLandscapePage onBack={() => navigate("/berlin")} />
+    <BerlinLandscapePage />
   ) : isConnectionsRoute ? (
     <ConnectionsPage
       identity={identity}
