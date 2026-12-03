@@ -15,8 +15,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
-import { ArrowLeft, Download, Maximize2, Minimize2 } from "lucide-react";
-import foresightIconUrl from "../assets/Foresight_RGB_Icon_Black.png?url";
+import { Download, Maximize2, Minimize2 } from "lucide-react";
 import {
   LANDSCAPE_AREAS,
   LANDSCAPE_ORGS,
@@ -346,7 +345,7 @@ function LandscapeLayer({
 
 /* ── Page ────────────────────────────────────────────────────────── */
 
-export function BerlinLandscapePage({ onBack }: { onBack: () => void }) {
+export function BerlinLandscapePage() {
   const [viewId, setViewId] = useState<ViewId>(readViewFromUrl);
   const [showOutskirts, setShowOutskirts] = useState(false);
   const [mobile, setMobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
@@ -405,19 +404,8 @@ export function BerlinLandscapePage({ onBack }: { onBack: () => void }) {
 
       {/* Headline + toggles */}
       <div className="bl-float pointer-events-none absolute inset-x-3 top-3 sm:inset-x-auto sm:left-5 sm:top-5 sm:max-w-[30rem]">
-        <div className="pointer-events-auto rounded-3xl border border-gray-200/80 bg-app-card p-4 shadow-[0_8px_24px_rgba(15,23,42,0.10)] backdrop-blur sm:p-6">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex items-center gap-1.5 rounded-full text-xs font-medium text-gray-500 transition-colors hover:text-gray-900"
-            >
-              <ArrowLeft className="size-3.5" />
-              Berlin programming
-            </button>
-            <img src={foresightIconUrl} alt="Foresight" className="size-5 opacity-70" />
-          </div>
-          <h1 className="text-[1.2rem] font-bold leading-tight tracking-tight text-gray-950 sm:text-[1.7rem]">
+        <div className="pointer-events-auto rounded-2xl border border-gray-200 bg-app-card p-4 shadow-sm sm:p-5">
+          <h1 className="text-[1.2rem] font-semibold leading-tight tracking-tight text-gray-900 sm:text-[1.55rem]">
             {view.title}
           </h1>
           <p className="mt-1 text-sm font-semibold text-gray-900 sm:text-base">
@@ -436,7 +424,7 @@ export function BerlinLandscapePage({ onBack }: { onBack: () => void }) {
                 type="button"
                 onClick={() => chooseView(v.id)}
                 className={cn(
-                  "bl-toggle shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm",
+                  "bl-toggle shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm",
                   v.id === viewId && "is-on",
                 )}
               >
@@ -450,7 +438,7 @@ export function BerlinLandscapePage({ onBack }: { onBack: () => void }) {
               <>
                 {" · "}
                 <a
-                  className="inline-flex items-center gap-1 font-medium text-sky-800 underline-offset-2 hover:underline"
+                  className="inline-flex items-center gap-1 font-medium text-gray-700 underline-offset-2 hover:text-gray-900 hover:underline"
                   href={`${base}berlin-landscape/${download}`}
                   download
                 >
@@ -467,7 +455,7 @@ export function BerlinLandscapePage({ onBack }: { onBack: () => void }) {
         <button
           type="button"
           onClick={() => setShowOutskirts((s) => !s)}
-          className="bl-float absolute bottom-6 left-3 inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white/95 px-4 py-2.5 text-xs font-semibold text-sky-950 shadow-[0_6px_20px_rgba(15,23,42,0.12)] backdrop-blur transition hover:bg-white sm:left-5 sm:text-sm"
+          className="bl-float absolute bottom-6 left-3 inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-xs font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 hover:text-gray-900 sm:left-5 sm:text-sm"
         >
           {showOutskirts ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
           {showOutskirts ? "Back to the centre" : `Show ${outskirtsCount} outside the centre`}
