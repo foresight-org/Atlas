@@ -123,6 +123,13 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
+/**
+ * The Berlin Node, and only that pin. A soft halo plus three beads
+ * turning slowly, the way the nanoscale wheel on the mark does.
+ * prefers-reduced-motion holds them still.
+ */
+const OURS_HTML = `<span class="bl-ours" aria-hidden="true"><span class="bl-ours-glow"></span><span class="bl-ours-wheel"><i></i><i></i><i></i></span></span>`;
+
 function logoHtml(org: LandscapeOrg): string {
   const letters = escapeHtml(initials(org.name));
   const url = LOGO_URLS[org.id];
@@ -314,13 +321,15 @@ function LandscapeLayer({
           L.polyline([home, at], { color: "#64748b", weight: 1.5, opacity: 0.7, interactive: false }).addTo(group);
           L.circleMarker(home, { radius: 3.5, color: "#64748b", fillColor: "#64748b", fillOpacity: 1, weight: 0, interactive: false }).addTo(group);
         }
+        const ours = p.org.id === "foresight";
         const marker = L.marker(at, {
           title: p.org.name,
           alt: p.org.name,
           riseOnHover: true,
+          zIndexOffset: ours ? 500 : 0,
           icon: L.divIcon({
-            className: "bl-pin-wrap",
-            html: `<div class="bl-pin" data-tone="${pinTone(p.org, viewId)}" style="width:${d}px;height:${d}px;--pin:${d}px">${logoHtml(p.org)}</div>`,
+            className: ours ? "bl-pin-wrap is-ours" : "bl-pin-wrap",
+            html: `${ours ? OURS_HTML : ""}<div class="bl-pin" data-tone="${pinTone(p.org, viewId)}" style="width:${d}px;height:${d}px;--pin:${d}px">${logoHtml(p.org)}</div>`,
             iconSize: [d, d],
             iconAnchor: [r, r],
             popupAnchor: [0, -r],
