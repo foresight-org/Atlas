@@ -17,7 +17,7 @@ link can be shared with partners.
 
 Each view has its own URL: `/berlin-landscape?view=all`, `?view=science`, `?view=safety`, `?view=frontier`. The default omits the query.
 
-The page uses the Atlas header, footer, and bug-report button, so it is another page of the app. Neighbourhood labels and the selected toggle use the same blue-to-violet pill as the active item in that header.
+The page uses the Atlas header, footer, and bug-report button, with a link back to Berlin programming. The map cannot pan or zoom out past Berlin and Potsdam. Neighbourhoods with a real cluster get a coloured pin (Mitte, Charlottenburg, Kreuzberg, Treptow, Wedding, Dahlem, Adlershof, Potsdam). Org logos keep a thin ring in the science, safety, or frontier colour.
 
 ## Updating
 
@@ -31,9 +31,10 @@ Everything lives in two places:
    (white or brand-coloured circle, transparent outside). Logos are bundled by
    Vite, so a renamed or missing file just falls back to a text badge.
 
-`outskirts: true` keeps a place on the map (Dahlem, Potsdam, Adlershof, Leipzig)
+`outskirts: true` keeps a place on the map (Dahlem, Potsdam, Adlershof)
 without pulling the first view out of the city centre. The "Show N outside the
-centre" button zooms out to include them.
+centre" button zooms out to include them, and still stops at the Berlin–Potsdam
+frame. Leipzig is in the catalog for the assistant and is not drawn.
 
 ## How the pins work
 

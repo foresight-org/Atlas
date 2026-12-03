@@ -15,7 +15,8 @@
  *      "frontier" → AI & Frontier Tech
  *    "Science & Safety" shows science or safety. "All" shows every tag.
  * 4. outskirts: true for places outside the city centre (Dahlem, Potsdam,
- *    Adlershof, Leipzig). They stay on the map but don't set the first view.
+ *    Adlershof). They stay on the map but don't set the first view.
+ *    The map frame is Berlin and Potsdam, so Leipzig is not drawn.
  * Coordinates: copy from openstreetmap.org (right-click → "Show address").
  */
 
@@ -39,6 +40,12 @@ export interface LandscapeArea {
   name: string;
   lat: number;
   lng: number;
+  /** A map pin. Left off where a neighbourhood has only a place or two. */
+  pin?: boolean;
+  /** Hidden until "outside the centre" — Dahlem, Adlershof, Potsdam. */
+  outskirts?: boolean;
+  /** Pastel used by the pin. See .bl-area-pin in berlinLandscape.css. */
+  tone?: string;
 }
 
 /** Neighbourhood labels drawn on the map. */

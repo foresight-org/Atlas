@@ -1,6 +1,6 @@
 {
-  "name": "Foresight Atlas (beta)",
-  "short_name": "Foresight Atlas",
+  "name": "Atlas (beta)",
+  "short_name": "Atlas",
   "icons": [
     {
       "src": "./android-chrome-192x192.png",

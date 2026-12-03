@@ -67,7 +67,7 @@ export function DirectoryLoginForm({
             Fellows, grantees, nodees, alumni, and our larger community.
           </p>
           <p className="text-sm leading-relaxed text-gray-500">
-            By invite only. If you were invited, search your email for Foresight Atlas.
+            By invite only. If you were invited, search your email for Atlas.
           </p>
         </div>
       )}

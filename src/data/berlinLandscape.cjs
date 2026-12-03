@@ -10,17 +10,18 @@
  */
 
 const LANDSCAPE_AREAS = [
-  { name: "Mitte", lat: 52.5215, lng: 13.4005 },
-  { name: "Charlottenburg", lat: 52.5085, lng: 13.3050 },
-  { name: "Kreuzberg", lat: 52.4960, lng: 13.4030 },
+  // pin: a real cluster, or a campus worth naming. Sparse Kieze stay unlabeled.
+  { name: "Mitte", lat: 52.5215, lng: 13.4005, pin: true, tone: "mitte" },
+  { name: "Charlottenburg", lat: 52.5085, lng: 13.3050, pin: true, tone: "charlottenburg" },
+  { name: "Kreuzberg", lat: 52.4960, lng: 13.4030, pin: true, tone: "kreuzberg" },
   { name: "Friedrichshain", lat: 52.5145, lng: 13.4520 },
   { name: "Prenzlauer Berg", lat: 52.5440, lng: 13.4230 },
-  { name: "Treptow", lat: 52.4885, lng: 13.4620 },
+  { name: "Treptow", lat: 52.4885, lng: 13.4620, pin: true, tone: "treptow" },
   { name: "Moabit", lat: 52.5290, lng: 13.3400 },
-  { name: "Wedding", lat: 52.5500, lng: 13.3600 },
-  { name: "Dahlem", lat: 52.4580, lng: 13.2900 },
-  { name: "Adlershof", lat: 52.4350, lng: 13.5400 },
-  { name: "Potsdam", lat: 52.3990, lng: 13.1150 },
+  { name: "Wedding", lat: 52.5500, lng: 13.3600, pin: true, tone: "wedding" },
+  { name: "Dahlem", lat: 52.4580, lng: 13.2900, pin: true, tone: "dahlem", outskirts: true },
+  { name: "Adlershof", lat: 52.4350, lng: 13.5400, pin: true, tone: "adlershof", outskirts: true },
+  { name: "Potsdam", lat: 52.3990, lng: 13.1150, pin: true, tone: "potsdam", outskirts: true },
 ];
 
 const LANDSCAPE_ORGS = [

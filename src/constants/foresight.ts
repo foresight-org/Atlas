@@ -1,5 +1,9 @@
-/** Product name shown in chrome, titles, and mail — never “The Foresight Atlas”. */
-export const APP_NAME = "Foresight Atlas";
+/**
+ * Product name in the header, titles, and mail.
+ * The institute logo sits beside it, and the site is atlas.foresight.org,
+ * so the word Foresight is not repeated in the name.
+ */
+export const APP_NAME = "Atlas";
 
 /** Canonical Foresight Institute website — logo clicks open this in a new tab. */
 export const FORESIGHT_ORG_URL = "https://foresight.org";

@@ -100,7 +100,7 @@ function ChooseStep({
   return (
     <>
       <p className="text-sm leading-relaxed text-gray-700">
-        Foresight Atlas is humbly in beta.
+        Atlas is humbly in beta.
       </p>
       <div className="mt-3 grid gap-1">
         <IntentChoice
