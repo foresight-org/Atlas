@@ -629,6 +629,46 @@ const LANDSCAPE_ORGS = [
     lng: 13.52682,
     website: "https://www.science-startups.berlin",
     outskirts: true
+  },
+  {
+    id: "google",
+    name: "Google AI Center Berlin",
+    blurb: "DeepMind, Google Research and Google Cloud in the Gropius building. Opened in 2026, with a demo space and public talks.",
+    tags: [
+      "science",
+      "frontier"
+    ],
+    address: "Tucholskystraße 2, 10117 Berlin",
+    lat: 52.523102,
+    lng: 13.392253,
+    website: "https://blog.google/intl/de-de/unternehmen/inside-google/google-ai-center-berlin-eroeffnung/",
+    outskirts: false
+  },
+  {
+    id: "tesla",
+    name: "Tesla Center Reinickendorf",
+    blurb: "Tesla's Berlin sales and service center. The Gigafactory is east of the city, in Grünheide.",
+    tags: [
+      "frontier"
+    ],
+    address: "Roedernallee 3, 13407 Berlin",
+    lat: 52.579098,
+    lng: 13.347664,
+    website: "https://www.tesla.com/findus/list/stores/Germany",
+    outskirts: true
+  },
+  {
+    id: "tesla-de",
+    name: "Tesla Germany",
+    blurb: "Registered office of Tesla Germany and the Schönefeld center. Gigafactory Berlin-Brandenburg is just east, in Grünheide.",
+    tags: [
+      "frontier"
+    ],
+    address: "Ludwig-Prandtl-Straße 27–29, 12526 Berlin",
+    lat: 52.392718,
+    lng: 13.541199,
+    website: "https://www.tesla.com/de_de/contact",
+    outskirts: true
   }
 ];
 

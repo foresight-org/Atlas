@@ -22,6 +22,70 @@
   border: 0;
 }
 
+/*
+ * The Foresight Berlin Node. A halo in the Atlas blue-violet, and three
+ * beads on a slow turn — the nanoscale wheel, reduced to a gesture.
+ * The logo itself stays still.
+ */
+.bl-ours {
+  position: absolute;
+  inset: -22%;
+  pointer-events: none;
+}
+
+.bl-ours-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(196, 181, 253, 0) 48%,
+    rgba(191, 219, 254, 0.95) 64%,
+    rgba(196, 181, 253, 0) 78%
+  );
+  animation: bl-ours-glow 4.8s ease-in-out infinite;
+}
+
+.bl-ours-wheel {
+  position: absolute;
+  inset: 8%;
+  animation: bl-ours-wheel 28s linear infinite;
+}
+
+.bl-ours-wheel i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 9999px;
+  background: #111827;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+
+.bl-ours-wheel i:nth-child(1) { left: 50%; top: 0; }
+.bl-ours-wheel i:nth-child(2) { left: 93%; top: 75%; }
+.bl-ours-wheel i:nth-child(3) { left: 7%; top: 75%; }
+
+@keyframes bl-ours-glow {
+  0%, 100% { opacity: 0.4; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes bl-ours-wheel {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bl-ours-glow,
+  .bl-ours-wheel {
+    animation: none;
+  }
+
+  .bl-ours-glow {
+    opacity: 0.75;
+  }
+}
+
 .bl-pin {
   position: relative;
   display: flex;

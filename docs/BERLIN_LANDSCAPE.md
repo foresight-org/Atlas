@@ -41,6 +41,12 @@ frame. Leipzig is in the catalog for the assistant and is not drawn.
 - Same OpenStreetMap tiles as the main Atlas map.
 - Orgs at the same address (e.g. CIC Berlin, Lohmühlenstraße 65) are fanned out
   in screen space after every zoom, with a thin leader line to the real address.
+- The Foresight Berlin Node pin carries a soft halo and three beads on a slow
+  turn, so it can be found in that cluster. The logo itself does not spin.
+- Google AI Center Berlin (Tucholskystraße 2) and the two Tesla Berlin centers
+  are pinned from their own published addresses. OpenAI and Anthropic have
+  announced German offices in Munich, not a Berlin street address, so they are
+  not on the map. Gigafactory Berlin-Brandenburg is in Grünheide, outside this frame.
 - Desktop: hover a pin for its card (blurb + link), click to keep it open.
   Touch: tap to open, tap the map to close.
 
