@@ -12,19 +12,19 @@ function mailto(subject: string, body: string): string {
 }
 
 export const ATLAS_ACCESS_MAILTO = mailto(
-  "Foresight Atlas access",
-  "Hi,\n\nI'd like access to Foresight Atlas.\n\nFull name on the directory:\n\nThanks",
+  "Atlas access",
+  "Hi,\n\nI'd like access to Atlas.\n\nFull name on the directory:\n\nThanks",
 );
 
 /** Prefill a reset request so staff can mint a one-time sign-in link. */
 export function atlasPasswordResetMailto(fullName?: string): string {
   const name = String(fullName || "").trim();
   const subject = name
-    ? `Foresight Atlas password reset — ${name}`
-    : "Foresight Atlas password reset";
+    ? `Atlas password reset — ${name}`
+    : "Atlas password reset";
   const body = name
-    ? `Hi,\n\nPlease send me a new magic link to reset my Foresight Atlas password.\n\nFull name on the directory:\n${name}\n\nThanks`
-    : "Hi,\n\nPlease send me a new magic link to reset my Foresight Atlas password.\n\nFull name on the directory:\n\nThanks";
+    ? `Hi,\n\nPlease send me a new magic link to reset my Atlas password.\n\nFull name on the directory:\n${name}\n\nThanks`
+    : "Hi,\n\nPlease send me a new magic link to reset my Atlas password.\n\nFull name on the directory:\n\nThanks";
   return mailto(subject, body);
 }
 
@@ -83,8 +83,8 @@ export function buildBugReportDraft(options?: {
     to: SUPPORT_EMAIL,
     subject:
       intent === "feature"
-        ? "Foresight Atlas — feature request"
-        : "Foresight Atlas — bug report",
+        ? "Atlas — feature request"
+        : "Atlas — bug report",
     body: lines.join("\n"),
   };
 }
@@ -158,11 +158,11 @@ export function openBugReportCompose(
 export function atlasProfileRemovalMailto(fullName?: string): string {
   const name = String(fullName || "").trim();
   const subject = name
-    ? `Foresight Atlas — please remove my profile — ${name}`
-    : "Foresight Atlas — please remove my profile";
+    ? `Atlas — please remove my profile — ${name}`
+    : "Atlas — please remove my profile";
   const body = name
-    ? `Hi,\n\nPlease fully remove my profile from Foresight Atlas (not just hide it):\n${name}\n\nThanks`
-    : "Hi,\n\nPlease fully remove my profile from Foresight Atlas (not just hide it).\n\nMy full directory name:\n\nThanks";
+    ? `Hi,\n\nPlease fully remove my profile from Atlas (not just hide it):\n${name}\n\nThanks`
+    : "Hi,\n\nPlease fully remove my profile from Atlas (not just hide it).\n\nMy full directory name:\n\nThanks";
   return mailto(subject, body);
 }
 
@@ -170,11 +170,11 @@ export function atlasProfileRemovalMailto(fullName?: string): string {
 export function atlasPrivacyMailto(fullName?: string): string {
   const name = String(fullName || "").trim();
   const subject = name
-    ? `Foresight Atlas — privacy request — ${name}`
-    : "Foresight Atlas — privacy request";
+    ? `Atlas — privacy request — ${name}`
+    : "Atlas — privacy request";
   const body = name
-    ? `Hi,\n\nI have a privacy request about my Foresight Atlas data.\n\nFull name on the directory:\n${name}\n\nWhat I’m asking for (access / correction / erasure / objection / other):\n\n\nThanks`
-    : "Hi,\n\nI have a privacy request about my Foresight Atlas data.\n\nFull name on the directory:\n\n\nWhat I’m asking for (access / correction / erasure / objection / other):\n\n\nThanks";
+    ? `Hi,\n\nI have a privacy request about my Atlas data.\n\nFull name on the directory:\n${name}\n\nWhat I’m asking for (access / correction / erasure / objection / other):\n\n\nThanks`
+    : "Hi,\n\nI have a privacy request about my Atlas data.\n\nFull name on the directory:\n\n\nWhat I’m asking for (access / correction / erasure / objection / other):\n\n\nThanks";
   return mailto(subject, body);
 }
 

@@ -38,6 +38,8 @@
 
 .bl-pin img,
 .bl-card-logo img {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   border-radius: 9999px;
@@ -46,6 +48,11 @@
   user-select: none;
   -webkit-user-drag: none;
 }
+
+/* A thin ring so Science, Safety and Frontier read apart while the logo stays the pin. */
+.bl-pin[data-tone="science"] { border-color: #5b9ec4; }
+.bl-pin[data-tone="safety"] { border-color: #8b7ec8; }
+.bl-pin[data-tone="frontier"] { border-color: #d4924a; }
 
 .bl-pin img.is-in,
 .bl-card-logo img.is-in {
@@ -64,6 +71,7 @@
 
 .bl-pin-fallback {
   position: absolute;
+  z-index: 0;
   inset: 0;
   display: flex;
   align-items: center;
@@ -76,33 +84,57 @@
   font-size: calc(var(--pin, 48px) * 0.32);
 }
 
-/* Neighbourhood labels use the same blue-to-violet pill as the active Atlas nav. */
+/* Neighbourhood pins. The needle's tip sits on the coordinate. */
 .bl-area {
   background: transparent;
   border: 0;
 }
 
-.bl-area-pill {
+.bl-area-pin {
   position: absolute;
-  transform: translate(-50%, -50%);
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.2));
+}
+
+.bl-area-label {
   white-space: nowrap;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  background: linear-gradient(135deg, #bfdbfe 0%, #c4b5fd 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(135deg, var(--a), var(--b));
   color: #111827;
   font-weight: 600;
   font-size: 12px;
   line-height: 1;
   padding: 6px 10px;
-  transition: opacity 160ms ease;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.08);
-  pointer-events: none;
 }
 
+.bl-area-needle {
+  display: block;
+  width: 14px;
+  height: 10px;
+  margin-top: -1px;
+  fill: var(--b);
+}
+
+.bl-area-pin[data-tone="mitte"] { --a: #dbeafe; --b: #93c5fd; }
+.bl-area-pin[data-tone="charlottenburg"] { --a: #ede9fe; --b: #c4b5fd; }
+.bl-area-pin[data-tone="kreuzberg"] { --a: #ffedd5; --b: #fdba74; }
+.bl-area-pin[data-tone="treptow"] { --a: #ccfbf1; --b: #5eead4; }
+.bl-area-pin[data-tone="wedding"] { --a: #ffe4e6; --b: #fda4af; }
+.bl-area-pin[data-tone="dahlem"] { --a: #e0e7ff; --b: #a5b4fc; }
+.bl-area-pin[data-tone="adlershof"] { --a: #dcfce7; --b: #86efac; }
+.bl-area-pin[data-tone="potsdam"] { --a: #fef3c7; --b: #fcd34d; }
+
 @media (min-width: 768px) {
-  .bl-area-pill {
-    font-size: 15px;
-    padding: 8px 14px;
+  .bl-area-label {
+    font-size: 14px;
+    padding: 7px 12px;
   }
 }
 

@@ -15,7 +15,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
-import { Download, Maximize2, Minimize2 } from "lucide-react";
+import { ArrowLeft, Download, Maximize2, Minimize2 } from "lucide-react";
+import { APP_NAME } from "../constants/foresight";
 import {
   LANDSCAPE_AREAS,
   LANDSCAPE_ORGS,
@@ -83,6 +84,24 @@ for (const url of Object.values(LOGO_URLS)) {
 
 const BERLIN_CENTER: L.LatLngExpression = [52.508, 13.39];
 
+/**
+ * The frame of the map. South-west is past Potsdam, north-east is the
+ * Berlin city edge. Leipzig and the rest of Germany stay outside it.
+ */
+const BERLIN_POTSDAM = L.latLngBounds([52.33, 12.95], [52.68, 13.78]);
+
+function inFrame(org: LandscapeOrg): boolean {
+  return BERLIN_POTSDAM.contains(L.latLng(org.lat, org.lng));
+}
+
+/** Ring colour. A single view paints every pin in that view; All keeps each org's own. */
+function pinTone(org: LandscapeOrg, viewId: ViewId): LandscapeTag {
+  if (viewId === "science" || viewId === "safety" || viewId === "frontier") return viewId;
+  if (org.tags.includes("science")) return "science";
+  if (org.tags.includes("safety")) return "safety";
+  return "frontier";
+}
+
 function readViewFromUrl(): ViewId {
   if (typeof window === "undefined") return "science-safety";
   const v = new URLSearchParams(window.location.search).get("view");
@@ -109,7 +128,19 @@ function logoHtml(org: LandscapeOrg): string {
   const url = LOGO_URLS[org.id];
   if (!url) return `<span class="bl-pin-fallback">${letters}</span>`;
   const ready = LOGO_READY.has(url) ? " is-in" : "";
-  return `<span class="bl-pin-fallback" aria-hidden="true">${letters}</span><img src="${url}" alt="${escapeHtml(org.name)}" draggable="false" decoding="async" class="${ready.trim()}" onload="this.classList.add('is-in')" />`;
+  return `<span class="bl-pin-fallback" aria-hidden="true">${letters}</span><img src="${url}" alt="${escapeHtml(org.name)}" draggable="false" decoding="async" class="${ready.trim()}" />`;
+}
+
+/** Reveal a logo once it has pixels. Inline onload never fires for HTML Leaflet injects. */
+function revealLogo(root: HTMLElement | undefined) {
+  const img = root?.querySelector("img");
+  if (!img) return;
+  const show = () => {
+    img.classList.add("is-in");
+    if (img.src) LOGO_READY.add(img.src);
+  };
+  if (img.complete && img.naturalWidth > 0) show();
+  else img.addEventListener("load", show, { once: true });
 }
 
 function popupHtml(org: LandscapeOrg): string {
@@ -180,11 +211,13 @@ function LandscapeLayer({
   mobile,
   fitKey,
   showOutskirts,
+  viewId,
 }: {
   orgs: LandscapeOrg[];
   mobile: boolean;
   fitKey: string;
   showOutskirts: boolean;
+  viewId: ViewId;
 }) {
   const map = useMap();
   const groupRef = useRef<L.LayerGroup | null>(null);
@@ -195,20 +228,22 @@ function LandscapeLayer({
   useEffect(() => {
     const g = L.layerGroup().addTo(map);
     for (const a of LANDSCAPE_AREAS) {
+      if (!a.pin || !a.tone) continue;
+      if (a.outskirts && !showOutskirts) continue;
       L.marker([a.lat, a.lng], {
         interactive: false,
         keyboard: false,
         zIndexOffset: -1000,
         icon: L.divIcon({
           className: "bl-area",
-          html: `<span class="bl-area-pill">${escapeHtml(a.name)}</span>`,
+          html: `<span class="bl-area-pin" data-tone="${escapeHtml(a.tone)}"><span class="bl-area-label">${escapeHtml(a.name)}</span><svg class="bl-area-needle" viewBox="0 0 16 12" aria-hidden="true"><path d="M1 0h14L8 12z"/></svg></span>`,
           iconSize: [0, 0],
         }),
       }).addTo(g);
     }
     areasRef.current = g;
     const sync = () => {
-      const show = map.getZoom() >= 12;
+      const show = map.getZoom() >= 11;
       g.eachLayer((l) => (l as L.Marker).setOpacity(show ? 1 : 0));
     };
     map.on("zoomend", sync);
@@ -217,7 +252,7 @@ function LandscapeLayer({
       map.off("zoomend", sync);
       g.remove();
     };
-  }, [map]);
+  }, [map, showOutskirts]);
 
   // Fit to the centre orgs whenever the view changes (or outskirts toggle).
   useEffect(() => {
@@ -285,17 +320,19 @@ function LandscapeLayer({
           riseOnHover: true,
           icon: L.divIcon({
             className: "bl-pin-wrap",
-            html: `<div class="bl-pin" style="width:${d}px;height:${d}px;--pin:${d}px">${logoHtml(p.org)}</div>`,
+            html: `<div class="bl-pin" data-tone="${pinTone(p.org, viewId)}" style="width:${d}px;height:${d}px;--pin:${d}px">${logoHtml(p.org)}</div>`,
             iconSize: [d, d],
             iconAnchor: [r, r],
             popupAnchor: [0, -r],
           }),
         }).addTo(group);
+        revealLogo(marker.getElement() ?? undefined);
 
         const open = () => {
           window.clearTimeout(closeTimer);
           popup.setLatLng(at).setContent(popupHtml(p.org));
           if (!map.hasLayer(popup)) popup.openOn(map);
+          revealLogo(popup.getElement() ?? undefined);
           const el = popup.getElement();
           if (el && canHover) {
             el.onmouseenter = () => window.clearTimeout(closeTimer);
@@ -338,14 +375,37 @@ function LandscapeLayer({
       map.closePopup(popup);
       group.remove();
     };
-  }, [map, orgs, mobile]);
+  }, [map, orgs, mobile, viewId]);
 
+  return null;
+}
+
+/** Zooming out stops at Berlin and Potsdam. Panning cannot leave that frame. */
+function RegionLock() {
+  const map = useMap();
+  useEffect(() => {
+    map.setMaxBounds(BERLIN_POTSDAM);
+    map.options.maxBoundsViscosity = 1;
+    const fit = () => {
+      const size = map.getSize();
+      if (size.x < 40 || size.y < 40) return;
+      const z = map.getBoundsZoom(BERLIN_POTSDAM, false);
+      // Floor so the whole of Berlin and Potsdam still fits. The next zoom
+      // out would open onto Brandenburg.
+      if (Number.isFinite(z) && z > 0 && z < 16) map.setMinZoom(Math.floor(z));
+    };
+    fit();
+    map.on("resize", fit);
+    return () => {
+      map.off("resize", fit);
+    };
+  }, [map]);
   return null;
 }
 
 /* ── Page ────────────────────────────────────────────────────────── */
 
-export function BerlinLandscapePage() {
+export function BerlinLandscapePage({ onBackToProgramming }: { onBackToProgramming: () => void }) {
   const [viewId, setViewId] = useState<ViewId>(readViewFromUrl);
   const [showOutskirts, setShowOutskirts] = useState(false);
   const [mobile, setMobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
@@ -358,7 +418,7 @@ export function BerlinLandscapePage() {
 
   useEffect(() => {
     const previous = document.title;
-    document.title = "Berlin landscape · Foresight Atlas";
+    document.title = `Berlin landscape · ${APP_NAME}`;
     return () => {
       document.title = previous;
     };
@@ -366,7 +426,7 @@ export function BerlinLandscapePage() {
 
   const view = VIEWS.find((v) => v.id === viewId)!;
   const orgs = useMemo(
-    () => LANDSCAPE_ORGS.filter((o) => o.tags.some((t) => view.tags.includes(t))),
+    () => LANDSCAPE_ORGS.filter((o) => inFrame(o) && o.tags.some((t) => view.tags.includes(t))),
     [view],
   );
   const outskirtsCount = orgs.filter((o) => o.outskirts).length;
@@ -388,23 +448,34 @@ export function BerlinLandscapePage() {
       <MapContainer
         center={BERLIN_CENTER}
         zoom={12}
-        minZoom={9}
+        minZoom={11}
         maxZoom={17}
+        maxBounds={BERLIN_POTSDAM}
+        maxBoundsViscosity={1}
         zoomControl={false}
         className="absolute inset-0 h-full w-full"
         style={{ height: "100%", width: "100%" }}
       >
+        <RegionLock />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         {!mobile ? <ZoomButtons /> : null}
-        <LandscapeLayer orgs={orgs} mobile={mobile} fitKey={viewId} showOutskirts={showOutskirts} />
+        <LandscapeLayer orgs={orgs} mobile={mobile} fitKey={viewId} showOutskirts={showOutskirts} viewId={viewId} />
       </MapContainer>
 
       {/* Headline + toggles */}
       <div className="bl-float pointer-events-none absolute inset-x-3 top-3 sm:inset-x-auto sm:left-5 sm:top-5 sm:max-w-[30rem]">
         <div className="pointer-events-auto rounded-2xl border border-gray-200 bg-app-card p-4 shadow-sm sm:p-5">
+          <button
+            type="button"
+            onClick={onBackToProgramming}
+            className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-gray-500 transition-colors hover:text-gray-900"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Back to programming
+          </button>
           <h1 className="text-[1.2rem] font-semibold leading-tight tracking-tight text-gray-900 sm:text-[1.55rem]">
             {view.title}
           </h1>

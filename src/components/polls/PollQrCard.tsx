@@ -79,7 +79,7 @@ export function PollQrCard({
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Foresight Atlas — Vote</title>
+  <title>Atlas — Vote</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     @page { size: A4 portrait; margin: 14mm; }

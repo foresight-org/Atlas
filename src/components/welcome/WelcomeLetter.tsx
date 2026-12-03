@@ -119,7 +119,7 @@ export function WelcomeLetter({ fullName, onDismiss }: WelcomeLetterProps) {
                 </p>
               ) : null}
               <p>
-                We built Foresight Atlas as an internal tool for grantees,
+                We built Atlas as an internal tool for grantees,
                 fellows, and our new nodees, so you can find one another and
                 keep a pulse on what is happening at our nodes in San Francisco
                 and Berlin.
@@ -236,7 +236,7 @@ function AtlasDemoPlayer({
         )}
         <iframe
           src={ATLAS_DEMO_URL}
-          title="Foresight Atlas demo recording"
+          title="Atlas demo recording"
           className="absolute inset-0 z-0 h-full w-full border-0"
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
           allowFullScreen
