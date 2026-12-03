@@ -790,7 +790,9 @@ export default function App() {
     personNeedsLocation(signedInPerson) &&
     !isLocationSetupDismissed(signedInPerson?.id ?? "");
 
-  const mainContent = isConnectionsRoute ? (
+  const mainContent = isBerlinLandscapeRoute ? (
+    <BerlinLandscapePage onBack={() => navigate("/berlin")} />
+  ) : isConnectionsRoute ? (
     <ConnectionsPage
       identity={identity}
       people={people}
@@ -982,16 +984,6 @@ export default function App() {
     </>
   );
 
-  // Public, chrome-less: the landscape is a shareable map of public orgs.
-  if (isBerlinLandscapeRoute) {
-    return (
-      <>
-        <BerlinLandscapePage onBack={() => navigate("/berlin")} />
-        <Toaster />
-      </>
-    );
-  }
-
   /*
    * Signed-out experience:
    *   /              → public aggregate globe (static JSON, no directory API)
@@ -1007,6 +999,7 @@ export default function App() {
     !isCommunityRoute &&
     !isAssistantRoute &&
     !isPollsPublicExperience &&
+    !isBerlinLandscapeRoute &&
     !welcomePreview &&
     !communityWelcomePreview
   ) {
@@ -1122,7 +1115,7 @@ export default function App() {
 
         <main
           className={
-            isMapRoute
+            isMapRoute || isBerlinLandscapeRoute
               ? "flex min-h-0 flex-1 flex-col overflow-hidden"
               : "min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain"
           }
@@ -1151,7 +1144,7 @@ export default function App() {
         onDataUpdate={() => loadData({ silent: true })}
       />
 
-      {isLoading && (
+      {isLoading && !isBerlinLandscapeRoute && (
         <div
           className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100]"
           style={{ zIndex: Z_INDEX_LOADING }}

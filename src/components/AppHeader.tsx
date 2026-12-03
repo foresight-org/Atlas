@@ -53,7 +53,7 @@ export function AppHeader({
   const closeNodeMenu = () => setNodeMenuOpen(false);
 
   const isMapRoute = route === "/";
-  const isProgrammingRoute = route === "/berlin" || route === "/sf" || route === "/global";
+  const isProgrammingRoute = route === "/berlin" || route === "/berlin-landscape" || route === "/sf" || route === "/global";
   /*
    * Connections is no longer a top-level destination in the header — the profile
    * dialog surfaces it instead. The route itself is still live and reachable
@@ -615,7 +615,7 @@ export function AppHeader({
                       closeMobileMenu();
                     }}
                     className={`w-full text-left px-4 py-3.5 min-h-[48px] rounded-xl text-base font-medium border transition-colors touch-manipulation flex items-center ${
-                      route === "/berlin"
+                      route === "/berlin" || route === "/berlin-landscape"
                         ? "bg-app-tab-active text-gray-900 border-white/50 shadow-sm"
                         : "text-gray-700 bg-gray-50/80 border border-gray-200 hover:bg-gray-100 active:bg-gray-200"
                     }`}

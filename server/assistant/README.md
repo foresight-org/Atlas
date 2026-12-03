@@ -1,6 +1,6 @@
 # Assistant connector
 
-A read-only MCP server so a **signed-in member** can use Claude or ChatGPT to ask who is open to meet and what’s coming up. It is deliberately isolated from the rest of the Atlas.
+A read-only MCP server so a **signed-in member** can use Claude or ChatGPT to ask who is open to meet, what’s coming up, and which public organisations are on the Berlin AI landscape. It is deliberately isolated from the rest of the Atlas.
 
 Installing the connector does not grant access. Every tool call needs an OAuth token issued only after the person signs in with their Atlas name and password. Someone who is not on the roster cannot finish that sign-in, so they never receive a token and never see the directory.
 

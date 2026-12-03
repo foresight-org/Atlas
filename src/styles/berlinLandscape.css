@@ -1,8 +1,18 @@
 /* /berlin-landscape — logo pins, Kiez labels and org cards. */
 
+.bl-page {
+  background: #f3f4f6;
+}
+
+/* Keep Leaflet panes inside the map so the title card and the Atlas header stay above the pins. */
 .bl-page .leaflet-container {
+  z-index: 0;
   font-family: inherit;
-  background: #e9e9df;
+  background: #f3f4f6;
+}
+
+.bl-float {
+  z-index: 2;
 }
 
 .bl-pin-wrap {
@@ -11,25 +21,33 @@
 }
 
 .bl-pin {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   border-radius: 9999px;
-  background: #fff;
+  background: #f4f6f8;
   border: 3px solid #fff;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
   cursor: pointer;
   transition: transform 140ms ease, box-shadow 140ms ease;
 }
 
-.bl-pin img {
+.bl-pin img,
+.bl-card-logo img {
   width: 100%;
   height: 100%;
   border-radius: 9999px;
   object-fit: cover;
+  opacity: 0;
   user-select: none;
   -webkit-user-drag: none;
+}
+
+.bl-pin img.is-in,
+.bl-card-logo img.is-in {
+  opacity: 1;
 }
 
 .bl-pin:hover,
@@ -43,20 +61,20 @@
 }
 
 .bl-pin-fallback {
+  position: absolute;
+  inset: 0;
   display: flex;
-  height: 100%;
-  width: 100%;
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: #111;
-  color: #fff;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  font-size: 0.85rem;
+  background: linear-gradient(135deg, #e0f2fe 0%, #fef3c7 100%);
+  color: #0c4a6e;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-size: calc(var(--pin, 48px) * 0.32);
 }
 
-/* Red neighbourhood labels, as on the printed map. */
+/* Neighbourhood labels in the Berlin node's amber-and-sky pastel. */
 .bl-area {
   background: transparent;
   border: 0;
@@ -67,14 +85,15 @@
   transform: translate(-50%, -50%);
   white-space: nowrap;
   border-radius: 9999px;
-  background: #d62f2b;
-  color: #fff;
+  border: 1px solid rgba(125, 211, 252, 0.95);
+  background: linear-gradient(135deg, #e0f2fe 0%, #fef3c7 100%);
+  color: #0c4a6e;
   font-weight: 700;
   font-size: 12px;
   line-height: 1;
   padding: 6px 10px;
   transition: opacity 160ms ease;
-  box-shadow: 0 3px 10px rgba(214, 47, 43, 0.3);
+  box-shadow: 0 2px 8px rgba(14, 116, 144, 0.16);
   pointer-events: none;
 }
 
@@ -117,20 +136,17 @@
 }
 
 .bl-card-logo {
+  position: relative;
   flex: none;
   display: flex;
   width: 52px;
   height: 52px;
   border-radius: 9999px;
   overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.08);
+  --pin: 52px;
 }
 
-.bl-card-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 
 .bl-card-name {
   font-weight: 700;
@@ -154,18 +170,40 @@
 }
 
 .bl-tag-science {
-  background: #e0ecfb;
-  color: #1e4f8a;
+  background: linear-gradient(135deg, #d9eefb 0%, #b9daf4 100%);
+  color: #285b75;
 }
 
 .bl-tag-safety {
-  background: #fde8e7;
-  color: #a3231f;
+  background: linear-gradient(135deg, #e8e6ff 0%, #cfc9f7 100%);
+  color: #4a4578;
 }
 
 .bl-tag-frontier {
-  background: #ececf3;
-  color: #3f3f5a;
+  background: linear-gradient(135deg, #fff1e0 0%, #ffd7b0 100%);
+  color: #8a4e28;
+}
+
+.bl-count {
+  color: #0369a1;
+}
+
+.bl-toggle {
+  border-color: #e5e7eb;
+  background: #fff;
+  color: #374151;
+}
+
+.bl-toggle:hover {
+  border-color: #bae6fd;
+  background: #f8fafc;
+}
+
+.bl-toggle.is-on {
+  border-color: #bae6fd;
+  background: linear-gradient(90deg, #e0f2fe 0%, #fef3c7 100%);
+  color: #0c4a6e;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
 .leaflet-container .bl-card-blurb {
@@ -193,7 +231,7 @@
 }
 
 .leaflet-container a.bl-card-link:hover {
-  background: #d62f2b;
+  background: #0369a1;
 }
 
 .bl-toggles {

@@ -9,7 +9,7 @@ Atlas is two layers. Community accounts are invite-only, sent after an event. A 
 - [Foresight Atlas skill](https://atlas.foresight.org/agents/foresight-atlas/SKILL.md): how to connect, what you may ask, and what you must not do
 - MCP: https://atlas.foresight.org/api/assistant/mcp
 - Sign-in is OAuth in the browser. The agent never receives a password
-- Tools are read-only: my_profile, my_rsvps, my_subgraph, upcoming_events, open_to_meet, people_by_focus
+- Tools: my_profile, my_rsvps, my_subgraph, upcoming_events, open_to_meet, people_by_focus, berlin_landscape. update_my_profile prepares a change the member saves. node_memory is for fellows and grantees.
 
 ## People
 

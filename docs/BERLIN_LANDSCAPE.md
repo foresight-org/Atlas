@@ -9,20 +9,24 @@ link can be shared with partners.
 
 | Toggle | Shows orgs tagged |
 |---|---|
+| All | `science`, `safety`, or `frontier` — every org on the map |
 | Science & Safety (default) | `science` or `safety` |
 | AI for Science | `science` |
 | AI Safety | `safety` |
 | AI & Frontier Tech | `frontier` |
 
-Each view has its own URL: `/berlin-landscape?view=science`, `?view=safety`, `?view=frontier`.
+Each view has its own URL: `/berlin-landscape?view=all`, `?view=science`, `?view=safety`, `?view=frontier`. The default omits the query.
+
+The page uses the Atlas header, so Map and Programming stay one tap away. Neighbourhood labels and the selected toggle use the Berlin node's amber-and-sky pastel, the same family as the rest of the app.
 
 ## Updating
 
 Everything lives in two places:
 
-1. **`src/data/berlinLandscape.ts`**: one entry per org (`id`, `name`, `blurb`,
-   `tags`, `address`, `lat`, `lng`, `website`, optional `outskirts`). The file
-   header explains each field. `LANDSCAPE_AREAS` holds the red Kiez labels.
+1. **`src/data/berlinLandscape.cjs`**: one entry per org (`id`, `name`, `blurb`,
+   `tags`, `address`, `lat`, `lng`, `website`, optional `outskirts`). The map
+   imports it through `src/data/berlinLandscape.ts`, and the assistant connector
+   reads the same file. `LANDSCAPE_AREAS` holds the neighbourhood labels.
 2. **`src/assets/berlin-landscape/logos/<id>.webp`**: a round 200×200 logo
    (white or brand-coloured circle, transparent outside). Logos are bundled by
    Vite, so a renamed or missing file just falls back to a text badge.

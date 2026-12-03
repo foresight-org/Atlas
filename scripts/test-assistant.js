@@ -267,7 +267,7 @@ async function main() {
     });
     assert(tools.status === 200, "member should be able to list tools");
     const names = tools.body.result.tools.map((entry) => entry.name);
-    assert(names.includes("open_to_meet") && names.includes("people_by_focus") && names.includes("node_memory"), "expected directory tools");
+    assert(names.includes("open_to_meet") && names.includes("people_by_focus") && names.includes("node_memory") && names.includes("berlin_landscape"), "expected directory tools");
     assert(names.includes("update_my_profile"), "a member should be able to update their own profile");
     const updateTool = tools.body.result.tools.find((entry) => entry.name === "update_my_profile");
     assert(updateTool.annotations.readOnlyHint === false, "profile update is a write");
@@ -442,6 +442,10 @@ async function main() {
     assert(!fellowMemory.includes("Prototype"), "the sample graph is not served to an assistant");
     const communityMemory = await callTool("node_memory", { place: "berlin" }, { person: { id: "community", roleType: "Community" } }, { publicPeople: [], events: [], rsvps: [] });
     assert(communityMemory.isError && !JSON.stringify(communityMemory).includes("Local compute"), "a community account does not read node memory");
+
+    const landscape = JSON.stringify(await callTool("berlin_landscape", { view: "all", query: "CIC" }, { person: { id: "fellow", roleType: "Fellow" } }, { publicPeople: [], events: [], rsvps: [] }, "https://atlas.foresight.org"));
+    assert(landscape.includes("Foresight Institute") && landscape.includes("Lohmühlenstraße") && landscape.includes("view=all"), "berlin_landscape returns the public orgs at CIC");
+    assert(!landscape.includes("passwordHash"), "berlin_landscape does not touch the roster");
 
     console.log("assistant connector: members-only checks passed");
   } finally {
