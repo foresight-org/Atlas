@@ -11,6 +11,7 @@ const { personalGraph } = require("./personal-graph");
 const { readNodeMemory } = require("./node-memory");
 const { proposeProfileChange } = require("./profile-proposal");
 const { fence } = require("./quotes");
+const { landscapeOrgs } = require("./berlin-landscape");
 const { isCommunityPerson } = require("../role-types");
 const { sharesCommunityAtlas } = require("../directory-layer");
 
@@ -114,6 +115,15 @@ const TOOLS = [
       limit: { type: "integer", minimum: 1, maximum: 40 },
     },
     ["focus"],
+  ),
+  tool(
+    "berlin_landscape",
+    "Berlin landscape",
+    "Public organisations on the Berlin AI landscape map. view is all (science, safety, and frontier tech together), science-safety (the default), science, safety, or frontier. query matches a name, address, or blurb, such as CIC or AI safety. Returns the public blurb, address, and website. Not the member directory.",
+    {
+      view: { type: "string", enum: ["all", "science-safety", "science", "safety", "frontier"] },
+      query: { type: "string" },
+    },
   ),
   tool(
     "node_memory",
@@ -272,6 +282,10 @@ async function callTool(name, args, member, community, origin) {
       .slice(0, limit)
       .map(publicCard);
     return asText({ focus: String(input.focus).trim(), people });
+  }
+  if (name === "berlin_landscape") {
+    const view = String(input.view || "science-safety");
+    return asText(landscapeOrgs({ view, query: input.query, origin }));
   }
   if (name === "node_memory") {
     if (isCommunityPerson(member?.person)) {

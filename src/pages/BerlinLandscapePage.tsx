@@ -6,9 +6,11 @@
  * Logos: src/assets/berlin-landscape/logos/<id>.webp  (round, 200×200)
  * Docs:  docs/BERLIN_LANDSCAPE.md
  *
- * Pins sit on the same OpenStreetMap tiles as the main Atlas map. Orgs that
- * share a building (CIC) or a street are fanned out in screen space on every
- * zoom, with a thin leader line back to their real address.
+ * The Atlas header stays above this page, so Map and Programming remain one
+ * tap away. Pins sit on the same OpenStreetMap tiles as the main Atlas map.
+ * Orgs that share a building (CIC) or a street are fanned out in screen space
+ * on every zoom, with a thin leader line back to their real address.
+ * Logos that are still downloading show initials, never an empty circle.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
@@ -26,7 +28,7 @@ import "../styles/berlinLandscape.css";
 
 /* ── Views (the toggles) ─────────────────────────────────────────── */
 
-type ViewId = "science-safety" | "science" | "safety" | "frontier";
+type ViewId = "all" | "science-safety" | "science" | "safety" | "frontier";
 
 const VIEWS: {
   id: ViewId;
@@ -35,6 +37,7 @@ const VIEWS: {
   noun: string;
   tags: LandscapeTag[];
 }[] = [
+  { id: "all", label: "All", title: "The AI landscape in Berlin", noun: "orgs, labs & spaces", tags: ["science", "safety", "frontier"] },
   { id: "science-safety", label: "Science & Safety", title: "The AI for Science & AI Safety landscape in Berlin", noun: "orgs & institutions", tags: ["science", "safety"] },
   { id: "science", label: "AI for Science", title: "The AI for Science landscape in Berlin", noun: "orgs & institutions", tags: ["science"] },
   { id: "safety", label: "AI Safety", title: "The AI Safety landscape in Berlin", noun: "orgs & institutions", tags: ["safety"] },
@@ -63,6 +66,22 @@ const LOGO_URLS: Record<string, string> = Object.fromEntries(
   ).map(([path, url]) => [path.split("/").pop()!.replace(".webp", ""), url]),
 );
 
+/**
+ * First paint used to show empty white circles while the logos were still
+ * on the network. Decode them as soon as the module loads, and remember
+ * which ones are already in memory so a later zoom does not flash again.
+ */
+const LOGO_READY = new Set<string>();
+for (const url of Object.values(LOGO_URLS)) {
+  const img = new Image();
+  const mark = () => {
+    if (img.naturalWidth > 0) LOGO_READY.add(url);
+  };
+  img.onload = mark;
+  img.src = url;
+  if (img.complete) mark();
+}
+
 const BERLIN_CENTER: L.LatLngExpression = [52.508, 13.39];
 
 function readViewFromUrl(): ViewId {
@@ -87,10 +106,11 @@ function initials(name: string): string {
 }
 
 function logoHtml(org: LandscapeOrg): string {
+  const letters = escapeHtml(initials(org.name));
   const url = LOGO_URLS[org.id];
-  return url
-    ? `<img src="${url}" alt="" draggable="false" />`
-    : `<span class="bl-pin-fallback">${escapeHtml(initials(org.name))}</span>`;
+  if (!url) return `<span class="bl-pin-fallback">${letters}</span>`;
+  const ready = LOGO_READY.has(url) ? " is-in" : "";
+  return `<span class="bl-pin-fallback" aria-hidden="true">${letters}</span><img src="${url}" alt="${escapeHtml(org.name)}" draggable="false" decoding="async" class="${ready.trim()}" onload="this.classList.add('is-in')" />`;
 }
 
 function popupHtml(org: LandscapeOrg): string {
@@ -257,8 +277,8 @@ function LandscapeLayer({
         const home = map.layerPointToLatLng([p.ax, p.ay]);
         const at = map.layerPointToLatLng([p.x, p.y]);
         if (moved) {
-          L.polyline([home, at], { color: "#3c465a", weight: 1.5, opacity: 0.75, interactive: false }).addTo(group);
-          L.circleMarker(home, { radius: 3.5, color: "#3c465a", fillColor: "#3c465a", fillOpacity: 1, weight: 0, interactive: false }).addTo(group);
+          L.polyline([home, at], { color: "#64748b", weight: 1.5, opacity: 0.7, interactive: false }).addTo(group);
+          L.circleMarker(home, { radius: 3.5, color: "#64748b", fillColor: "#64748b", fillOpacity: 1, weight: 0, interactive: false }).addTo(group);
         }
         const marker = L.marker(at, {
           title: p.org.name,
@@ -266,7 +286,7 @@ function LandscapeLayer({
           riseOnHover: true,
           icon: L.divIcon({
             className: "bl-pin-wrap",
-            html: `<div class="bl-pin" style="width:${d}px;height:${d}px">${logoHtml(p.org)}</div>`,
+            html: `<div class="bl-pin" style="width:${d}px;height:${d}px;--pin:${d}px">${logoHtml(p.org)}</div>`,
             iconSize: [d, d],
             iconAnchor: [r, r],
             popupAnchor: [0, -r],
@@ -338,7 +358,11 @@ export function BerlinLandscapePage({ onBack }: { onBack: () => void }) {
   }, []);
 
   useEffect(() => {
+    const previous = document.title;
     document.title = "Berlin landscape · Foresight Atlas";
+    return () => {
+      document.title = previous;
+    };
   }, []);
 
   const view = VIEWS.find((v) => v.id === viewId)!;
@@ -356,11 +380,12 @@ export function BerlinLandscapePage({ onBack }: { onBack: () => void }) {
     window.history.replaceState({}, "", url.pathname + url.search);
   };
 
-  const download = DOWNLOADS[viewId === "frontier" ? "frontier" : "science-safety"];
+  const download =
+    viewId === "all" ? null : DOWNLOADS[viewId === "frontier" ? "frontier" : "science-safety"];
   const base = import.meta.env.BASE_URL ?? "/";
 
   return (
-    <div className="bl-page relative h-dvh w-full overflow-hidden bg-[#e9e9df]">
+    <div className="bl-page relative h-full min-h-0 w-full flex-1 overflow-hidden">
       <MapContainer
         center={BERLIN_CENTER}
         zoom={12}
@@ -379,8 +404,8 @@ export function BerlinLandscapePage({ onBack }: { onBack: () => void }) {
       </MapContainer>
 
       {/* Headline + toggles */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-[1100] sm:inset-x-auto sm:left-5 sm:top-5 sm:max-w-[30rem]">
-        <div className="pointer-events-auto rounded-3xl bg-white/95 p-4 shadow-[0_8px_30px_rgba(0,0,0,0.14)] backdrop-blur sm:p-6">
+      <div className="bl-float pointer-events-none absolute inset-x-3 top-3 sm:inset-x-auto sm:left-5 sm:top-5 sm:max-w-[30rem]">
+        <div className="pointer-events-auto rounded-3xl border border-gray-200/80 bg-app-card p-4 shadow-[0_8px_24px_rgba(15,23,42,0.10)] backdrop-blur sm:p-6">
           <div className="mb-2 flex items-center justify-between gap-3">
             <button
               type="button"
@@ -396,7 +421,7 @@ export function BerlinLandscapePage({ onBack }: { onBack: () => void }) {
             {view.title}
           </h1>
           <p className="mt-1 text-sm font-semibold text-gray-900 sm:text-base">
-            <span className="text-[#d62f2b]">{orgs.length}</span> {view.noun}
+            <span className="bl-count">{orgs.length}</span> {view.noun}
           </p>
           <div
             role="tablist"
@@ -411,10 +436,8 @@ export function BerlinLandscapePage({ onBack }: { onBack: () => void }) {
                 type="button"
                 onClick={() => chooseView(v.id)}
                 className={cn(
-                  "shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm",
-                  v.id === viewId
-                    ? "border-[#d62f2b] bg-[#d62f2b] text-white shadow-sm"
-                    : "border-gray-200 bg-white text-gray-700 hover:border-gray-300 hover:bg-gray-50",
+                  "bl-toggle shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm",
+                  v.id === viewId && "is-on",
                 )}
               >
                 {v.label}
@@ -422,14 +445,19 @@ export function BerlinLandscapePage({ onBack }: { onBack: () => void }) {
             ))}
           </div>
           <p className="mt-3 hidden text-xs text-gray-500 sm:block">
-            Hover a logo for details · click to keep it open ·{" "}
-            <a
-              className="inline-flex items-center gap-1 font-medium text-gray-600 underline-offset-2 hover:text-gray-900 hover:underline"
-              href={`${base}berlin-landscape/${download}`}
-              download
-            >
-              <Download className="size-3" /> map image
-            </a>
+            Hover a logo for details · click to keep it open
+            {download ? (
+              <>
+                {" · "}
+                <a
+                  className="inline-flex items-center gap-1 font-medium text-sky-800 underline-offset-2 hover:underline"
+                  href={`${base}berlin-landscape/${download}`}
+                  download
+                >
+                  <Download className="size-3" /> map image
+                </a>
+              </>
+            ) : null}
           </p>
         </div>
       </div>
@@ -439,7 +467,7 @@ export function BerlinLandscapePage({ onBack }: { onBack: () => void }) {
         <button
           type="button"
           onClick={() => setShowOutskirts((s) => !s)}
-          className="absolute bottom-6 left-3 z-[1100] inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2.5 text-xs font-semibold text-gray-800 shadow-[0_6px_20px_rgba(0,0,0,0.15)] backdrop-blur transition hover:bg-white sm:left-5 sm:text-sm"
+          className="bl-float absolute bottom-6 left-3 inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white/95 px-4 py-2.5 text-xs font-semibold text-sky-950 shadow-[0_6px_20px_rgba(15,23,42,0.12)] backdrop-blur transition hover:bg-white sm:left-5 sm:text-sm"
         >
           {showOutskirts ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
           {showOutskirts ? "Back to the centre" : `Show ${outskirtsCount} outside the centre`}
