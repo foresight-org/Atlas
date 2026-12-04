@@ -117,6 +117,7 @@
 .bl-pin[data-tone="science"] { border-color: #5b9ec4; }
 .bl-pin[data-tone="safety"] { border-color: #8b7ec8; }
 .bl-pin[data-tone="frontier"] { border-color: #d4924a; }
+.bl-pin[data-tone="residency"] { border-color: #6a9a78; }
 
 .bl-pin img.is-in,
 .bl-card-logo img.is-in {
@@ -280,6 +281,11 @@
 .bl-tag-frontier {
   background: linear-gradient(135deg, #fff1e0 0%, #ffd7b0 100%);
   color: #8a4e28;
+}
+
+.bl-tag-residency {
+  background: linear-gradient(135deg, #e7f5ea 0%, #b7e0c2 100%);
+  color: #1f5c3a;
 }
 
 .bl-count {

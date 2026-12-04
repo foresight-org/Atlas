@@ -9,13 +9,14 @@ link can be shared with partners.
 
 | Toggle | Shows orgs tagged |
 |---|---|
-| All | `science`, `safety`, or `frontier` — every org on the map |
+| All | `science`, `safety`, `frontier`, or `residency` — every org on the map |
 | Science & Safety (default) | `science` or `safety` |
 | AI for Science | `science` |
 | AI Safety | `safety` |
 | AI & Frontier Tech | `frontier` |
+| Residency | `residency` — places to work from, or to stay |
 
-Each view has its own URL: `/berlin-landscape?view=all`, `?view=science`, `?view=safety`, `?view=frontier`. The default omits the query.
+Each view has its own URL: `/berlin-landscape?view=all`, `?view=science`, `?view=safety`, `?view=frontier`, `?view=residency`. The default omits the query.
 
 The page uses the Atlas header, footer, and bug-report button, with a link back to Berlin programming. The map cannot pan or zoom out past Berlin and Potsdam. Neighbourhoods with a real cluster get a coloured pin (Mitte, Charlottenburg, Kreuzberg, Treptow, Wedding, Dahlem, Adlershof, Potsdam). Org logos keep a thin ring in the science, safety, or frontier colour.
 

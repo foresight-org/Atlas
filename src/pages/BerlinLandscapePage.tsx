@@ -28,7 +28,7 @@ import "../styles/berlinLandscape.css";
 
 /* ── Views (the toggles) ─────────────────────────────────────────── */
 
-type ViewId = "all" | "science-safety" | "science" | "safety" | "frontier";
+type ViewId = "all" | "science-safety" | "science" | "safety" | "frontier" | "residency";
 
 const VIEWS: {
   id: ViewId;
@@ -37,17 +37,19 @@ const VIEWS: {
   noun: string;
   tags: LandscapeTag[];
 }[] = [
-  { id: "all", label: "All", title: "The AI landscape in Berlin", noun: "orgs, labs & spaces", tags: ["science", "safety", "frontier"] },
+  { id: "all", label: "All", title: "The AI landscape in Berlin", noun: "orgs, labs & spaces", tags: ["science", "safety", "frontier", "residency"] },
   { id: "science-safety", label: "Science & Safety", title: "The AI for Science & AI Safety landscape in Berlin", noun: "orgs & institutions", tags: ["science", "safety"] },
   { id: "science", label: "AI for Science", title: "The AI for Science landscape in Berlin", noun: "orgs & institutions", tags: ["science"] },
   { id: "safety", label: "AI Safety", title: "The AI Safety landscape in Berlin", noun: "orgs & institutions", tags: ["safety"] },
   { id: "frontier", label: "AI & Frontier Tech", title: "The AI & Frontier Tech landscape in Berlin", noun: "spaces, labs & communities", tags: ["frontier"] },
+  { id: "residency", label: "Residency", title: "Places to land in Berlin", noun: "houses, camps & desks", tags: ["residency"] },
 ];
 
 const TAG_LABEL: Record<LandscapeTag, string> = {
   science: "AI for Science",
   safety: "AI Safety",
   frontier: "AI & Frontier Tech",
+  residency: "Residency",
 };
 
 const DOWNLOADS: Record<"science-safety" | "frontier", string> = {
@@ -96,10 +98,11 @@ function inFrame(org: LandscapeOrg): boolean {
 
 /** Ring colour. A single view paints every pin in that view; All keeps each org's own. */
 function pinTone(org: LandscapeOrg, viewId: ViewId): LandscapeTag {
-  if (viewId === "science" || viewId === "safety" || viewId === "frontier") return viewId;
+  if (viewId === "science" || viewId === "safety" || viewId === "frontier" || viewId === "residency") return viewId;
   if (org.tags.includes("science")) return "science";
   if (org.tags.includes("safety")) return "safety";
-  return "frontier";
+  if (org.tags.includes("frontier")) return "frontier";
+  return "residency";
 }
 
 function readViewFromUrl(): ViewId {
@@ -449,7 +452,11 @@ export function BerlinLandscapePage({ onBackToProgramming }: { onBackToProgrammi
   };
 
   const download =
-    viewId === "all" ? null : DOWNLOADS[viewId === "frontier" ? "frontier" : "science-safety"];
+    viewId === "frontier"
+      ? DOWNLOADS.frontier
+      : viewId === "science" || viewId === "safety" || viewId === "science-safety"
+        ? DOWNLOADS["science-safety"]
+        : null;
   const base = import.meta.env.BASE_URL ?? "/";
 
   return (
