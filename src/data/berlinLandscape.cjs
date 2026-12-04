@@ -69,14 +69,15 @@ const LANDSCAPE_ORGS = [
   {
     id: "saige",
     name: "SAIGE – Safe AI Germany",
-    blurb: "National AI safety research and field-building initiative; runs fellowships and the Frontier AI Safety Day in Berlin.",
+    blurb: "Field-building for safe AI, based at CIC. A 12-week governance residency in Berlin starts in March 2027.",
     tags: [
-      "safety"
+      "safety",
+      "residency"
     ],
     address: "Programmes run at CIC Berlin (no own office)",
     lat: 52.49439,
     lng: 13.44633,
-    website: "https://safeaigermany.org",
+    website: "https://safeaigermany.org/programmes/residential-fellowship/",
     outskirts: false
   },
   {
@@ -477,7 +478,7 @@ const LANDSCAPE_ORGS = [
   {
     id: "futura",
     name: "Futura House",
-    blurb: "Open canal-side house for builders. Membership is curated, and they run Futura Camp, a co-living residency at Funkhaus.",
+    blurb: "Open canal-side house for builders. Membership is curated. They hosted a co-living camp at Funkhaus in June 2026.",
     tags: [
       "frontier",
       "residency"
@@ -674,10 +675,10 @@ const LANDSCAPE_ORGS = [
   {
     id: "medulla",
     name: "Medulla",
-    blurb: "Thirty desks in a courtyard between Mitte and Kreuzberg. Dark Matter Labs works from here. Write for a desk when you are in town.",
+    blurb: "Thirty desks for civic and public-interest work, between Mitte and Kreuzberg. Dark Matter Labs is here. Write for a desk when you are in town.",
     tags: [
       "frontier",
-      "residency"
+      "safety"
     ],
     address: "Dresdener Straße 113B, 10179 Berlin",
     lat: 52.504865,
@@ -696,32 +697,6 @@ const LANDSCAPE_ORGS = [
     lat: 52.490667,
     lng: 13.491117,
     website: "https://flussbad.com/campus/",
-    outskirts: false
-  },
-  {
-    id: "futura-camp",
-    name: "Futura Camp",
-    blurb: "Curated two-week co-living residency for researchers and builders, usually in June at Funkhaus. Apply on the site.",
-    tags: [
-      "residency"
-    ],
-    address: "Funkhaus Berlin, Nalepastraße 18, 12459 Berlin",
-    lat: 52.479546,
-    lng: 13.500286,
-    website: "https://futura.camp/",
-    outskirts: false
-  },
-  {
-    id: "moos",
-    name: "MOOS",
-    blurb: "The house by Treptower Park where people live and work, in the old bathtub factory. Drop by.",
-    tags: [
-      "residency"
-    ],
-    address: "Moosdorfstraße 7–9, 12435 Berlin",
-    lat: 52.487997,
-    lng: 13.460445,
-    website: "https://moos.space/about/",
     outskirts: false
   }
 ];
