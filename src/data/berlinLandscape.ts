@@ -12,7 +12,8 @@
  * 3. tags decide which toggle shows the org:
  *      "science"  → AI for Science
  *      "safety"   → AI Safety
- *      "frontier" → AI & Frontier Tech
+ *      "frontier"  → AI & Frontier Tech
+ *      "residency" → places to work from, or to stay
  *    "Science & Safety" shows science or safety. "All" shows every tag.
  * 4. outskirts: true for places outside the city centre (Dahlem, Potsdam,
  *    Adlershof). They stay on the map but don't set the first view.
@@ -22,7 +23,7 @@
 
 import catalog from "./berlinLandscape.cjs";
 
-export type LandscapeTag = "science" | "safety" | "frontier";
+export type LandscapeTag = "science" | "safety" | "frontier" | "residency";
 
 export interface LandscapeOrg {
   id: string;

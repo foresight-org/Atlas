@@ -8,11 +8,12 @@
 const { LANDSCAPE_ORGS } = require("../../src/data/berlinLandscape.cjs");
 
 const VIEWS = {
-  all: ["science", "safety", "frontier"],
+  all: ["science", "safety", "frontier", "residency"],
   "science-safety": ["science", "safety"],
   science: ["science"],
   safety: ["safety"],
   frontier: ["frontier"],
+  residency: ["residency"],
 };
 
 function landscapeOrgs({ view = "science-safety", query = "", origin = "" } = {}) {
@@ -41,7 +42,7 @@ function landscapeOrgs({ view = "science-safety", query = "", origin = "" } = {}
     view: key,
     count: orgs.length,
     map: `${base}${path}`,
-    note: "Public organisations on the Berlin AI landscape. All includes science, safety, and frontier tech. This is not the member directory.",
+    note: "Public organisations on the Berlin AI landscape. All includes science, safety, frontier tech, and residencies. This is not the member directory.",
     orgs,
   };
 }

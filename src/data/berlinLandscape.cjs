@@ -477,9 +477,10 @@ const LANDSCAPE_ORGS = [
   {
     id: "futura",
     name: "Futura House",
-    blurb: "Tech, longevity and balance: a canal-side third place with coworking and AI nights.",
+    blurb: "Open canal-side house for builders. Membership is curated, and they run Futura Camp, a co-living residency at Funkhaus.",
     tags: [
-      "frontier"
+      "frontier",
+      "residency"
     ],
     address: "Paul-Lincke-Ufer 39–40, 10999 Berlin",
     lat: 52.49542,
@@ -669,6 +670,59 @@ const LANDSCAPE_ORGS = [
     lng: 13.541199,
     website: "https://www.tesla.com/de_de/contact",
     outskirts: true
+  },
+  {
+    id: "medulla",
+    name: "Medulla",
+    blurb: "Thirty desks in a courtyard between Mitte and Kreuzberg. Dark Matter Labs works from here. Write for a desk when you are in town.",
+    tags: [
+      "frontier",
+      "residency"
+    ],
+    address: "Dresdener Straße 113B, 10179 Berlin",
+    lat: 52.504865,
+    lng: 13.413972,
+    website: "https://medulla.city/spaces",
+    outskirts: false
+  },
+  {
+    id: "reethaus",
+    name: "Reethaus",
+    blurb: "Reed hall on the Rummelsburg Spree, open for listening and gatherings. Hotel rooms and member desks are the next part of the Flussbad campus, still being built. Write before you visit.",
+    tags: [
+      "residency"
+    ],
+    address: "Köpenicker Chaussee 3a, 10317 Berlin",
+    lat: 52.490667,
+    lng: 13.491117,
+    website: "https://flussbad.com/campus/",
+    outskirts: false
+  },
+  {
+    id: "futura-camp",
+    name: "Futura Camp",
+    blurb: "Curated two-week co-living residency for researchers and builders, usually in June at Funkhaus. Apply on the site.",
+    tags: [
+      "residency"
+    ],
+    address: "Funkhaus Berlin, Nalepastraße 18, 12459 Berlin",
+    lat: 52.479546,
+    lng: 13.500286,
+    website: "https://futura.camp/",
+    outskirts: false
+  },
+  {
+    id: "moos",
+    name: "MOOS",
+    blurb: "The house by Treptower Park where people live and work, in the old bathtub factory. Drop by.",
+    tags: [
+      "residency"
+    ],
+    address: "Moosdorfstraße 7–9, 12435 Berlin",
+    lat: 52.487997,
+    lng: 13.460445,
+    website: "https://moos.space/about/",
+    outskirts: false
   }
 ];
 

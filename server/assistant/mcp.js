@@ -119,9 +119,9 @@ const TOOLS = [
   tool(
     "berlin_landscape",
     "Berlin landscape",
-    "Public organisations on the Berlin AI landscape map. view is all (science, safety, and frontier tech together), science-safety (the default), science, safety, or frontier. query matches a name, address, or blurb, such as CIC or AI safety. Returns the public blurb, address, and website. Not the member directory.",
+    "Public organisations on the Berlin AI landscape map. view is all, science-safety (the default), science, safety, frontier, or residency (places to work from or stay). query matches a name, address, or blurb, such as CIC or Reethaus. Returns the public blurb, address, and website. Not the member directory.",
     {
-      view: { type: "string", enum: ["all", "science-safety", "science", "safety", "frontier"] },
+      view: { type: "string", enum: ["all", "science-safety", "science", "safety", "frontier", "residency"] },
       query: { type: "string" },
     },
   ),
