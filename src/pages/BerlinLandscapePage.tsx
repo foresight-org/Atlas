@@ -153,8 +153,16 @@ function revealLogo(root: HTMLElement | undefined) {
   else img.addEventListener("load", show, { once: true });
 }
 
+/** The name on the button. The path stays in the href, not in the pill. */
+function siteLabel(website: string): string {
+  try {
+    return new URL(website).hostname.replace(/^www\./, "");
+  } catch {
+    return website.replace(/^https?:\/\/(www\.)?/, "").split(/[/?#]/)[0];
+  }
+}
+
 function popupHtml(org: LandscapeOrg): string {
-  const host = org.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
   return `
     <div class="bl-card">
       <div class="bl-card-head">
@@ -167,7 +175,8 @@ function popupHtml(org: LandscapeOrg): string {
       <p class="bl-card-blurb">${escapeHtml(org.blurb)}</p>
       <p class="bl-card-address">${escapeHtml(org.address)}</p>
       <a class="bl-card-link" href="${escapeHtml(org.website)}" target="_blank" rel="noopener noreferrer">
-        Visit ${escapeHtml(host)} <span aria-hidden="true">↗</span>
+        <span class="bl-card-host">Visit ${escapeHtml(siteLabel(org.website))}</span>
+        <span aria-hidden="true">↗</span>
       </a>
     </div>`;
 }
