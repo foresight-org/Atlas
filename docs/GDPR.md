@@ -16,6 +16,10 @@ Public notice: `https://atlas.foresight.org/privacy` · code: `src/pages/Privacy
 | Download my data (JSON) | Profile → Privacy |
 | Request deletion / other rights | Mailto → bradley@foresight.org |
 | Signed-out home = aggregate pins only | `PublicAtlasPage` |
+| People brought in from Matchmaking start private | `server/matchmaker-card.js` |
+| Dated record of showing or hiding a profile, and allowing or disconnecting agents | `Consents` tab, `server/consent-log.js` |
+| Each agent needs its owner's Allow, and can be disconnected | `/assistant`, Profile → Connect an agent |
+| Account emails and private profiles never reach an agent | `server/assistant/directory.js` |
 | Contact suppressed for some senior roles | `contactPrivacy.ts` |
 | Passwords hashed; roster email not on public map | directory auth + sheet read |
 
@@ -33,7 +37,7 @@ Work these offline; a lawyer or privacy lead should sign off.
 
 - [ ] One-pager mapping each purpose → Art. 6 basis (consent for claim/create; legitimate interest for community directory).
 - [ ] **Legitimate Interests Assessment (LIA)** for the directory use case (balancing test). Template ideas: [EDPB SME guide](https://www.edpb.europa.eu/sme/be-compliant/process-personal-data-lawfully_en).
-- [ ] Keep a note of when/how consent is collected (checkbox + privacy URL + date). Product records consent only as “user completed claim/join”; consider logging `privacyAcceptedAt` on the sheet later if counsel wants stronger evidence.
+- [ ] Keep a note of when/how consent is collected (checkbox + privacy URL + date). The `Consents` tab records profile visibility and agents. The claim/join checkbox itself is still not logged.
 
 ### 3. Processors & transfers (Art. 28 / Ch. V)
 
@@ -43,14 +47,18 @@ Sign / store DPAs and note transfer tools (SCCs / adequacy):
 |-----------|------|--------------------|
 | Google (Sheets / APIs) | Roster + RSVPs + check-ins + connections | [Cloud Data Processing Addendum](https://cloud.google.com/terms/data-processing-addendum); Workspace admins: accept CDPA under Admin → Legal and compliance |
 | Vercel | Hosting + optional Web Analytics | [Vercel DPA](https://vercel.com/legal/dpa) |
+| Supabase | Polls | [Supabase DPA](https://supabase.com/legal/dpa) |
 | Resend (if enabled) | Magic-link / access email | Resend DPA when mail is turned on |
 
+- [ ] Decide whether Foresight needs a representative in the EU (Art. 27). The controller is in the United States and offers this to people in Europe.
+- [ ] Have counsel confirm how a member's own agent provider is described. The notice says the member chooses it and that it then handles what it reads.
 - [ ] Confirm sheet sharing is limited to people who need it (least privilege).
 - [ ] Record that US processing may occur; SCCs / vendor terms on file.
 
 ### 4. Records & retention
 
 - [ ] Short **Record of Processing Activities (RoPA)** — who, what, why, where, how long (Art. 30). Even a one-page table is fine for an SME-scale tool.
+- [ ] Decide when an imported account nobody ever opened is deleted. Nothing removes them automatically today.
 - [ ] Written retention rule (e.g. “delete within 30 days of verified erasure request; otherwise keep while in the community”).
 - [ ] Breach register + who to call within 72 hours if something goes wrong (Art. 33).
 
@@ -60,7 +68,7 @@ When someone emails a request:
 
 1. Verify identity (roster name + email).
 2. Access / export — point them at **Download my data**, or export the sheet row manually.
-3. Erasure — remove RealData row **carefully** (do not scramble `passwordHash` columns for others; see `.cursor/rules/realdata-passwords.mdc`). Also clear related RSVPs / check-ins / connections if counsel requires full erase.
+3. Erasure — remove RealData row **carefully** (do not scramble `passwordHash` columns for others; see `.cursor/rules/realdata-passwords.mdc`). Also clear related RSVPs / check-ins / connections / `Consents` rows if counsel requires full erase.
 4. Reply within your SLA; log the request.
 
 ### 6. Optional product follow-ups
