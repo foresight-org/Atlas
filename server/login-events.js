@@ -21,6 +21,7 @@ const {
   SHEET_NAMES,
   LOGIN_EVENTS_HEADERS,
 } = require("../scripts/sheet-schema.js");
+const { literalRow } = require("./sheet-cells");
 const {
   isLocalMockMode,
   listLocalLoginEvents,
@@ -180,7 +181,7 @@ async function recordLoginEvent(input) {
     valueInputOption: "USER_ENTERED",
     insertDataOption: "INSERT_ROWS",
     requestBody: {
-      values: [[row.personId, row.fullName, row.kind, row.at]],
+      values: [literalRow([row.personId, row.fullName, row.kind, row.at])],
     },
   });
   return row;

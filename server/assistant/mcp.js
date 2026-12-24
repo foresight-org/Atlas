@@ -11,6 +11,7 @@ const { personalGraph } = require("./personal-graph");
 const { readNodeMemory } = require("./node-memory");
 const { proposeProfileChange } = require("./profile-proposal");
 const { fence } = require("./quotes");
+const { suggestPeople, searchPeople, profileGaps } = require("./suggestions");
 const { landscapeOrgs } = require("./berlin-landscape");
 const { isCommunityPerson } = require("../role-types");
 const { sharesCommunityAtlas } = require("../directory-layer");
@@ -71,7 +72,7 @@ const TOOLS = [
   tool(
     "my_profile",
     "My profile",
-    "The signed-in member's own Atlas profile: roles, node, focus, and what they are working on.",
+    "The signed-in member's own Atlas profile: roles, node, focus, and what they are working on. `missing` lists empty fields that would help others find them. Offer to fill those with update_my_profile, in the member's own words, and only with facts the member gave you.",
     {},
   ),
   tool(
@@ -115,6 +116,25 @@ const TOOLS = [
       limit: { type: "integer", minimum: 1, maximum: 40 },
     },
     ["focus"],
+  ),
+  tool(
+    "suggest_people",
+    "People worth meeting",
+    "A short list of people this member would see in the Atlas, each with the reasons they were picked: what either one is looking for, shared focus, and place. Pass goal when the member asked for something specific, such as a collaborator for a wearable sensor study. Without a goal it works from their own profile.",
+    {
+      goal: { type: "string", maxLength: 300 },
+      limit: { type: "integer", minimum: 1, maximum: 12 },
+    },
+  ),
+  tool(
+    "search_people",
+    "Search people",
+    "Search the people this member would see in the Atlas by name, place, organisation, or what they work on. Every word has to match, so use one to three words. total says how many matched.",
+    {
+      query: { type: "string", maxLength: 120 },
+      limit: { type: "integer", minimum: 1, maximum: 20 },
+    },
+    ["query"],
   ),
   tool(
     "berlin_landscape",
@@ -226,6 +246,7 @@ async function callTool(name, args, member, community, origin) {
     return asText({
       you: publicCard(member.person),
       hiddenFromDirectory: member.person.isPrivate === true,
+      missing: profileGaps(member.person),
     });
   }
   if (name === "my_subgraph") {
@@ -282,6 +303,21 @@ async function callTool(name, args, member, community, origin) {
       .slice(0, limit)
       .map(publicCard);
     return asText({ focus: String(input.focus).trim(), people });
+  }
+  if (name === "suggest_people") {
+    const people = suggestPeople(member.person, community.publicPeople, {
+      goal: input.goal,
+      limit: limitOf(input.limit, 6, 12),
+    });
+    return asText({ people, ...(people.length === 0 ? { missing: profileGaps(member.person) } : {}) });
+  }
+  if (name === "search_people") {
+    const found = searchPeople(community.publicPeople.filter((person) => person.id !== member.person.id), {
+      query: input.query || "",
+      limit: limitOf(input.limit, 10, 20),
+    });
+    if (!found) return asError("Search for a name, a place, or a topic of at least three letters.");
+    return asText(found);
   }
   if (name === "berlin_landscape") {
     const view = String(input.view || "science-safety");

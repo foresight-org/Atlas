@@ -78,6 +78,7 @@ import { redeemLoginLink } from "./services/loginLink";
 import { fetchConnectionsFromAPI } from "./services/connections";
 import { consumePostLoginReturnUrl, consumeProfileProposal } from "./services/returnUrl";
 import { WelcomeLetter } from "./components/welcome/WelcomeLetter";
+import { setProfileShown } from "./services/visibility";
 import { CommunityWelcome } from "./components/welcome/CommunityWelcome";
 import { CommunityAccountPage } from "./pages/CommunityAccountPage";
 import { GuestInvitesPage } from "./pages/GuestInvitesPage";
@@ -1199,6 +1200,9 @@ export default function App() {
         communityAccount ? (
           <CommunityWelcome
             fullName={identity?.fullName ?? ""}
+            onShowProfile={identity && selfPerson?.isPrivate
+              ? async () => handleProfileSaved(await setProfileShown(identity.token, true))
+              : undefined}
             onDismiss={() => {
               if (identity) dismissWelcomeLetter(identity.personId);
               setWelcomeEpoch((n) => n + 1);

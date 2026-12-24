@@ -419,7 +419,6 @@ async function enrichCoordinates(person) {
     return {
       ...person,
       currentCity: "",
-      currentCountry: "",
       currentCoordinates: { lat: 0, lng: 0 },
     };
   }
@@ -574,6 +573,13 @@ async function peekLocalClaim(token) {
       person: { id: person.id, fullName: person.fullName },
       alreadyClaimed: false,
       mode: "reset",
+    };
+  }
+  if (payload.purpose === "signin") {
+    return {
+      person: { id: person.id, fullName: person.fullName },
+      alreadyClaimed: false,
+      mode: "signin",
     };
   }
   return {
@@ -1216,7 +1222,9 @@ module.exports = {
   CALENDAR_FILE,
   isLocalMockMode,
   getLocalDatabase,
+  saveLocalDatabase,
   getLocalAuth,
+  saveLocalAuth,
   authenticateLocalMember,
   changeLocalMemberPassword,
   refreshLocalMemberSession,

@@ -10,6 +10,7 @@
  */
 
 const { passwordVersion } = require("../directory-auth");
+const { agentsDisconnectedAt } = require("../consent-log");
 const { redactPublicContactFields } = require("../role-types");
 const { fence } = require("./quotes");
 
@@ -50,7 +51,7 @@ function publicCard(person) {
     city: safe.currentCity || "",
     country: safe.currentCountry || "",
     focus: Array.isArray(safe.focusTags) ? safe.focusTags : [],
-    affiliation: safe.affiliationOrInstitution || "",
+    affiliation: fence(clip(safe.affiliationOrInstitution, 160)),
     tagline: fence(clip(safe.shortProjectTagline, 240)),
     about: fence(clip(safe.expandedProjectDescription, 500)),
     lookingFor: fence(clip(safe.currentlyLookingFor, 220)),
@@ -138,12 +139,31 @@ async function requireLiveMember(payload) {
   return record;
 }
 
+/**
+ * A live member whose agent they have not disconnected since it was allowed.
+ * A token that does not say when it was allowed counts as older than any stop.
+ */
+async function requireConnectedMember(payload) {
+  const [record, stoppedAt] = await Promise.all([
+    requireLiveMember(payload),
+    agentsDisconnectedAt(payload.personId),
+  ]);
+  if (stoppedAt && (payload.allowedAt || 0) <= stoppedAt) {
+    const err = new Error("You disconnected your agents from the Atlas. Connect this one again to use it.");
+    err.statusCode = 401;
+    err.oauthError = "invalid_grant";
+    throw err;
+  }
+  return record;
+}
+
 module.exports = {
   publicCard,
   isListed,
   loadCommunity,
   loadAuthRecord,
   requireLiveMember,
+  requireConnectedMember,
   assistantMayConnect,
   bookingUrl,
 };

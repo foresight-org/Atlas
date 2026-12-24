@@ -19,6 +19,7 @@ if (credPath && !fs.existsSync(path.resolve(credPath))) {
 const { google } = require("googleapis");
 const { getSpreadsheetId } = require("../scripts/sheet-schema.js");
 const { assertPublicWriteSecret } = require("../server/public-write-secret.js");
+const { literalRow } = require("../server/sheet-cells");
 
 const SPREADSHEET_ID = getSpreadsheetId();
 const SHEET_CHECKINS = "CheckIns";
@@ -228,7 +229,7 @@ module.exports = async function handler(req, res) {
         range: `'${SHEET_CHECKINS}'!A:G`,
         valueInputOption: "USER_ENTERED",
         insertDataOption: "INSERT_ROWS",
-        requestBody: { values: [row] },
+        requestBody: { values: [literalRow(row)] },
       });
       return res.status(201).json({
         personId,
@@ -248,7 +249,7 @@ module.exports = async function handler(req, res) {
             range: `'${SHEET_CHECKINS}'!A:G`,
             valueInputOption: "USER_ENTERED",
             insertDataOption: "INSERT_ROWS",
-            requestBody: { values: [row] },
+            requestBody: { values: [literalRow(row)] },
           });
           return res.status(201).json({
             personId,

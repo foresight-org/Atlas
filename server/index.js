@@ -328,6 +328,16 @@ app.post("/api/member-login-redeem", async (req, res) => {
   }
 });
 
+/** A member shows or hides their own profile. See server/visibility.js. */
+app.all("/api/member-visibility", (req, res) =>
+  require("./visibility").handleVisibility(req, res),
+);
+
+/** Foresight Matchmaking, server to server. See server/matchmaker-link.js. */
+app.all("/api/member-matchmaker", (req, res) =>
+  require("./matchmaker-link").handleMatchmakerLink(req, res),
+);
+
 app.post("/api/member-access-request", async (req, res) => {
   try {
     const { requestAccessLink } = require("./access-request");

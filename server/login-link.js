@@ -23,7 +23,7 @@ function publicOrigin(req) {
   if (host) {
     const proto =
       req.headers?.["x-forwarded-proto"] ||
-      (String(host).includes("localhost") ? "http" : "https");
+      (/^(localhost|127\.0\.0\.1)(:|$)/.test(String(host)) ? "http" : "https");
     return `${proto}://${host}`.replace(/\/+$/, "");
   }
   return "https://atlas.foresight.org";
@@ -97,6 +97,7 @@ async function redeemLoginLink(token) {
 }
 
 module.exports = {
+  publicOrigin,
   requestLoginLink,
   redeemLoginLink,
 };

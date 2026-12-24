@@ -34,3 +34,6 @@ export const FORESIGHT_LUMA_URL = "https://luma.com/foresightinstitute";
  */
 export const ATLAS_DEMO_URL =
   "https://us06web.zoom.us/rec/share/hasJsXJ-VkL7aLs4U2o_SL8iNOLZKzzVqpwrEstIzaxaspbsCHJm57qS8y3BeEml.ODK_9lJC1-WZ5oFt";
+
+/** The separate app a community account can arrive from. */
+export const MATCHMAKER_URL = "https://foresightmatchmaker.app";

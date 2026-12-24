@@ -18,9 +18,11 @@ const {
   SHEET_NAMES,
   REAL_DATA_TAB_NAMES,
   PEOPLE_HEADERS,
+  PEOPLE_AUTH_HEADERS,
   PEOPLE_SHEET_WIDTH,
   getSpreadsheetId,
 } = require("../scripts/sheet-schema.js");
+const { literalRow } = require("./sheet-cells");
 
 const SPREADSHEET_ID = getSpreadsheetId();
 
@@ -554,7 +556,7 @@ async function upsertRealDataRecord(sheets, sheetName, record) {
       spreadsheetId: SPREADSHEET_ID,
       range: `'${sheetName}'!A${record.rowNumber}:${PEOPLE_SHEET_WIDTH}${record.rowNumber}`,
       valueInputOption: "USER_ENTERED",
-      requestBody: { values: [nextRow] },
+      requestBody: { values: [literalRow(nextRow)] },
     });
     invalidateSheetReadCache();
     return record;
@@ -575,7 +577,7 @@ async function upsertRealDataRecord(sheets, sheetName, record) {
       spreadsheetId: SPREADSHEET_ID,
       range: `'${sheetName}'!A${rowNumber}:${PEOPLE_SHEET_WIDTH}${rowNumber}`,
       valueInputOption: "USER_ENTERED",
-      requestBody: { values: [nextRow] },
+      requestBody: { values: [literalRow(nextRow)] },
     });
     invalidateSheetReadCache();
     return { ...record, rowNumber };
@@ -587,11 +589,84 @@ async function upsertRealDataRecord(sheets, sheetName, record) {
     range: `'${sheetName}'!A:${PEOPLE_SHEET_WIDTH}`,
     valueInputOption: "USER_ENTERED",
     insertDataOption: "INSERT_ROWS",
-    requestBody: { values: [nextRow] },
+    requestBody: { values: [literalRow(nextRow)] },
   });
 
   invalidateSheetReadCache();
   return record;
+}
+
+/**
+ * Write many people in at most two calls, so an import stays inside the
+ * Sheets quota. The guards are the ones a single write has, plus one more:
+ * on an existing row every auth cell is copied from the sheet as it is now.
+ * A person who claims their account mid-import keeps that claim, and a record
+ * marked `unclaimedOnly` then leaves their row alone.
+ *
+ * @param {{ updates?: object[], inserts?: object[] }} batch
+ */
+async function writeRealDataBatch(sheets, sheetName, { updates = [], inserts = [] }) {
+  if (updates.length === 0 && inserts.length === 0) return;
+  const { invalidateSheetReadCache } = require("./sheet-read-cache");
+  invalidateSheetReadCache(`realdata-rows:${SPREADSHEET_ID}:${sheetName}`);
+  const [headerRow = [], ...dataRows] = await fetchSheetRows(sheets, sheetName);
+  assertRealDataHeaderOrder(headerRow);
+
+  const idIndex = PEOPLE_HEADERS.indexOf("id");
+  const rowNumberById = new Map();
+  dataRows.forEach((row, index) => {
+    const id = String(row[idIndex] ?? "").trim();
+    if (id && !rowNumberById.has(id)) rowNumberById.set(id, index + 2);
+  });
+
+  const changed = [];
+  const added = [];
+  for (const record of [...updates, ...inserts]) {
+    const nextRow = personRecordToRow(record);
+    const rowNumber = rowNumberById.get(record.person.id);
+    if (!rowNumber) {
+      if (updates.includes(record)) {
+        throw new Error("Refusing to update a RealData row that is no longer on the sheet.");
+      }
+      assertPasswordHashPreserved(undefined, nextRow);
+      added.push(literalRow(nextRow));
+      continue;
+    }
+    const existingRow = dataRows[rowNumber - 2];
+    const claimedNow = ["passwordHash", "claimedAt"].some((header) =>
+      String(existingRow[PEOPLE_HEADERS.indexOf(header)] ?? "").trim(),
+    );
+    if (record.unclaimedOnly && claimedNow) continue;
+    for (const header of PEOPLE_AUTH_HEADERS) {
+      const cell = PEOPLE_HEADERS.indexOf(header);
+      nextRow[cell] = existingRow[cell] ?? "";
+    }
+    assertPasswordHashPreserved(existingRow, nextRow);
+    changed.push({
+      range: `'${sheetName}'!A${rowNumber}:${PEOPLE_SHEET_WIDTH}${rowNumber}`,
+      values: [literalRow(nextRow)],
+    });
+  }
+
+  try {
+    if (changed.length > 0) {
+      await sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId: SPREADSHEET_ID,
+        requestBody: { valueInputOption: "USER_ENTERED", data: changed },
+      });
+    }
+    if (added.length > 0) {
+      await sheets.spreadsheets.values.append({
+        spreadsheetId: SPREADSHEET_ID,
+        range: `'${sheetName}'!A:${PEOPLE_SHEET_WIDTH}`,
+        valueInputOption: "USER_ENTERED",
+        insertDataOption: "INSERT_ROWS",
+        requestBody: { values: added },
+      });
+    }
+  } finally {
+    invalidateSheetReadCache();
+  }
 }
 
 module.exports = {
@@ -612,6 +687,7 @@ module.exports = {
   findRecordsByNormalizedName,
   chooseCanonicalRecord,
   upsertRealDataRecord,
+  writeRealDataBatch,
   cloneRecord,
   assertRealDataHeaderOrder,
   assertPasswordHashPreserved,

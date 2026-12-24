@@ -24,6 +24,10 @@ If you only have **GOOGLE_SHEETS_API_KEY** and **SPREADSHEET_ID** in Vercel, the
 | **GOOGLE_SERVICE_ACCOUNT_KEY** | Read + write (profiles, RSVPs, suggestions) | Google Cloud Console → APIs & Services → Credentials → Create Service Account → Key (JSON). Paste the **entire JSON object** as the value (one line or multi-line). Share the **private** sheet with the service account email as **Editor**. |
 | **DIRECTORY_SESSION_SECRET** | Signs member sessions / claim links | Long random string; must stay stable across deploys |
 
+**Optional (Foresight Matchmaking link):**
+
+- **ATLAS_LINK_SECRET**: at least 32 random characters, with the same value in the Matchmaking project. Without it `/api/member-matchmaker` answers 503 and nothing else changes. See [MATCHMAKER_LINK.md](./MATCHMAKER_LINK.md).
+
 **Optional (alternative for read-only):**
 
 - **GOOGLE_SHEETS_API_KEY** — If you only need the app to *load* data and not save profiles, you can use an API key instead (usually needs a publicly viewable sheet). Prefer the service account so the roster can stay private. Profile updates and RSVPs still require **GOOGLE_SERVICE_ACCOUNT_KEY**.

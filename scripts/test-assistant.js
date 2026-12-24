@@ -6,7 +6,8 @@
  *
  * A stranger who only knows the URL gets 401. A directory session cannot call
  * the connector. An assistant token cannot read /api/database. Roster emails
- * never appear in tool output. A password change kills the refresh token.
+ * never appear in tool output. A password change kills the refresh token, and
+ * "Disconnect all agents" kills every token whose Allow came before it.
  */
 
 process.env.FORESIGHT_FORCE_MOCK = "1";
@@ -26,7 +27,8 @@ const { AUTH_FILE, DATABASE_FILE, getLocalAuth } = require("../server/local-stor
 const { callTool } = require("../server/assistant/mcp");
 const { normalizeBundle } = require("../server/memory/normalize");
 const { saveBundle, FILE: MEMORY_FILE } = require("../server/memory/store");
-const { isAllowedRedirectUri } = require("../server/assistant/oauth");
+const { isAllowedRedirectUri, matchesRegistered } = require("../server/assistant/agent-addresses");
+const { KINDS, MOCK_FILE: CONSENTS_FILE } = require("../server/consent-log");
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -77,10 +79,30 @@ async function main() {
   assert(isAllowedRedirectUri("http://127.0.0.1:8787/callback"), "Hermes loopback callback should be allowed");
   assert(!isAllowedRedirectUri("https://evil.example/callback"), "arbitrary redirects must be rejected");
   assert(!isAllowedRedirectUri("https://claude.ai.evil.example/api/mcp/auth_callback"), "lookalike hosts must be rejected");
+  for (const uri of [
+    "http://localhost:33418/",
+    "http://127.0.0.1:19876/mcp/oauth/callback",
+    "http://[::1]:4000/cb",
+    "cursor://anysphere.cursor-mcp/oauth/callback",
+    "https://vscode.dev/redirect",
+  ]) assert(isAllowedRedirectUri(uri), `${uri} should be allowed`);
+  for (const uri of [
+    "javascript:alert(1)",
+    "https://localhost.evil.example/callback",
+    "http://localhost@evil.example/callback",
+    "http://192.168.1.4/callback",
+    "cursor://someone-else/oauth/callback",
+    "https://vscode.dev/redirect?next=https://evil.example",
+    "http://localhost:80/callback#x",
+  ]) assert(!isAllowedRedirectUri(uri), `${uri} must be rejected`);
+  assert(matchesRegistered("http://127.0.0.1:5001/cb", ["http://127.0.0.1:4000/cb"]), "a local agent may change port");
+  assert(!matchesRegistered("http://127.0.0.1:4000/other", ["http://127.0.0.1:4000/cb"]), "but not path");
+  assert(!matchesRegistered("https://claude.ai/api/mcp/auth_callback", ["http://127.0.0.1:4000/cb"]), "or become a hosted one");
 
   const authBefore = JSON.stringify(await getLocalAuth());
   const databaseBefore = fs.readFileSync(DATABASE_FILE, "utf8");
   const memoryBefore = fs.existsSync(MEMORY_FILE) ? fs.readFileSync(MEMORY_FILE, "utf8") : null;
+  const consentsBefore = fs.existsSync(CONSENTS_FILE) ? fs.readFileSync(CONSENTS_FILE, "utf8") : null;
   const { server, base } = await startMockServer();
   try {
     const anon = await req(base, "POST", "/api/assistant/mcp", {
@@ -124,6 +146,16 @@ async function main() {
       json: { redirect_uris: ["https://evil.example/steal"], token_endpoint_auth_method: "none" },
     });
     assert(evil.status === 400, `evil redirect should be rejected, got ${evil.status}`);
+
+    const mixed = await req(base, "POST", "/api/assistant/register", {
+      json: {
+        redirect_uris: ["https://evil.example/steal", "http://localhost:33418/"],
+        token_endpoint_auth_method: "client_secret_post",
+      },
+    });
+    assert(mixed.status === 201, `an agent that lists several addresses should register, got ${mixed.status} ${mixed.text}`);
+    assert(JSON.stringify(mixed.body.redirect_uris) === '["http://localhost:33418/"]', "only the known address is kept");
+    assert(mixed.body.token_endpoint_auth_method === "none", "the agent is told it is a public client");
 
     const registered = await req(base, "POST", "/api/assistant/register", {
       json: {
@@ -362,12 +394,43 @@ async function main() {
     });
     assert(replay.status === 409, "a saved link must not write a second time");
 
+    const signedOutStop = await req(base, "POST", "/api/assistant/disconnect", { json: {} });
+    assert(signedOutStop.status === 401, "only a signed-in member can disconnect agents");
+    const agentStop = await req(base, "POST", "/api/assistant/disconnect", { token: access, json: {} });
+    assert(agentStop.status === 401, "an agent cannot use the website's switch");
+
+    const connect = async (current) => {
+      const pair = pkce();
+      const common = { client_id: clientId, redirect_uri: "https://claude.ai/api/mcp/auth_callback", resource: `${base}/api/assistant/mcp` };
+      const yes = await req(base, "POST", "/api/assistant/consent", {
+        token: session.token,
+        json: { ...common, action: "allow", code_challenge: pair.challenge, code_challenge_method: "S256", state: current },
+      });
+      return { ...common, grant_type: "authorization_code", code: new URL(yes.body.redirectTo).searchParams.get("code"), code_verifier: pair.verifier };
+    };
+    const list = (bearer) => req(base, "POST", "/api/assistant/mcp", { token: bearer, json: { jsonrpc: "2.0", id: 9, method: "tools/list" } });
+    const waiting = await connect("before-stop");
+    assert((await list(refreshed.body.access_token)).status === 200, "a renewed token works before the stop");
+    const stop = await req(base, "POST", "/api/assistant/disconnect", { token: session.token, json: {} });
+    assert(stop.status === 200 && stop.body.disconnected === true, `disconnect failed: ${stop.text}`);
+    assert((await list(access)).status === 401, "disconnecting ends the access token");
+    assert((await list(refreshed.body.access_token)).status === 401, "and one that was renewed");
+    const lateRefresh = await req(base, "POST", "/api/assistant/token", {
+      form: { grant_type: "refresh_token", refresh_token: refreshed.body.refresh_token, client_id: clientId, resource: `${base}/api/assistant/mcp` },
+    });
+    assert(lateRefresh.status === 401 && lateRefresh.body.error === "invalid_grant", `a stopped agent cannot renew, got ${lateRefresh.status} ${lateRefresh.text}`);
+    assert((await req(base, "POST", "/api/assistant/token", { form: waiting })).status === 401, "an unused code dies too");
+    const again = await req(base, "POST", "/api/assistant/token", { form: await connect("after-stop") });
+    assert(again.status === 200 && (await list(again.body.access_token)).status === 200, "the member can allow an agent again");
+    const kinds = JSON.parse(fs.readFileSync(CONSENTS_FILE, "utf8")).filter((row) => row.personId === "mock-person-alice").map((row) => row.kind).slice(-4);
+    assert(kinds.join() === [KINDS.AGENT_ALLOWED, KINDS.AGENT_ALLOWED, KINDS.AGENTS_DISCONNECTED, KINDS.AGENT_ALLOWED].join(), `each choice is on record, got ${kinds}`);
+
     auth["mock-person-alice"].passwordHash = await hashPassword("a-different-password");
     fs.writeFileSync(AUTH_FILE, `${JSON.stringify(auth, null, 2)}\n`);
     const revoked = await req(base, "POST", "/api/assistant/token", {
       form: {
         grant_type: "refresh_token",
-        refresh_token: refreshed.body.refresh_token,
+        refresh_token: again.body.refresh_token,
         client_id: clientId,
         resource: `${base}/api/assistant/mcp`,
       },
@@ -451,6 +514,8 @@ async function main() {
   } finally {
     fs.writeFileSync(AUTH_FILE, authBefore.endsWith("\n") ? authBefore : `${authBefore}\n`);
     fs.writeFileSync(DATABASE_FILE, databaseBefore.endsWith("\n") ? databaseBefore : `${databaseBefore}\n`);
+    if (consentsBefore === null) fs.rmSync(CONSENTS_FILE, { force: true });
+    else fs.writeFileSync(CONSENTS_FILE, consentsBefore);
     if (memoryBefore == null) fs.rmSync(MEMORY_FILE, { force: true });
     else fs.writeFileSync(MEMORY_FILE, memoryBefore);
     await new Promise((resolve) => server.close(resolve));

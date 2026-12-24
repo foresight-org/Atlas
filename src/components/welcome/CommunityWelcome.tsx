@@ -10,6 +10,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog@1.1.6";
 import foresightIconUrl from "../../assets/Foresight_RGB_Icon_Black.png?url";
 import { AgentAccessNote } from "../community/AgentAccessNote";
 import { Button } from "../ui/button";
+import { ProfileVisibilityChoice } from "./ProfileVisibilityChoice";
 import { Dialog, DialogOverlay, DialogPortal } from "../ui/dialog";
 import {
   FORESIGHT_FELLOWSHIP_URL,
@@ -21,13 +22,15 @@ import { Z_INDEX_WELCOME } from "../../constants/zIndex";
 interface CommunityWelcomeProps {
   fullName: string;
   onDismiss: () => void;
+  /** Given only while the profile is private. Saves the yes, then resolves. */
+  onShowProfile?: () => Promise<void>;
 }
 
 function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] || "";
 }
 
-export function CommunityWelcome({ fullName, onDismiss }: CommunityWelcomeProps) {
+export function CommunityWelcome({ fullName, onDismiss, onShowProfile }: CommunityWelcomeProps) {
   const name = firstName(fullName);
 
   return (
@@ -47,6 +50,15 @@ export function CommunityWelcome({ fullName, onDismiss }: CommunityWelcomeProps)
             <h2 className="mt-2 font-heading text-[1.65rem] leading-tight text-gray-900">
               {name ? `Welcome, ${name}.` : "Welcome."} This is the larger Foresight community.
             </h2>
+            {onShowProfile ? (
+              <ProfileVisibilityChoice
+                onShow={async () => {
+                  await onShowProfile();
+                  onDismiss();
+                }}
+                onKeepPrivate={onDismiss}
+              />
+            ) : null}
             <div id="community-welcome-body" className="mt-4 space-y-3 text-sm leading-relaxed text-gray-700">
               <p>
                 This atlas can help you connect with others in the community, and with the Foresight team.
@@ -74,9 +86,11 @@ export function CommunityWelcome({ fullName, onDismiss }: CommunityWelcomeProps)
               </li>
             </ul>
 
-            <Button type="button" className="mt-6 min-h-11 w-full" onClick={onDismiss}>
-              Enter the community
-            </Button>
+            {onShowProfile ? null : (
+              <Button type="button" className="mt-6 min-h-11 w-full" onClick={onDismiss}>
+                Enter the community
+              </Button>
+            )}
             <div className="mt-4 flex justify-center">
               <AgentAccessNote />
             </div>

@@ -8,6 +8,7 @@ const path = require("path");
 const { google } = require("googleapis");
 const { getSpreadsheetId } = require("../scripts/sheet-schema.js");
 const { assertPublicWriteSecret } = require("../server/public-write-secret.js");
+const { literalRow } = require("../server/sheet-cells");
 const { invalidateSheetReadCache } = require("../server/sheet-read-cache");
 
 const SPREADSHEET_ID = getSpreadsheetId();
@@ -68,7 +69,7 @@ module.exports = async function handler(req, res) {
       range: `'${SHEET_SUGGESTIONS}'!A:G`,
       valueInputOption: "USER_ENTERED",
       insertDataOption: "INSERT_ROWS",
-      requestBody: { values: [row] },
+      requestBody: { values: [literalRow(row)] },
     });
     invalidateSheetReadCache();
     return res.status(201).json({ id, status: "Pending", message: "Suggestion submitted; a node manager will review it." });

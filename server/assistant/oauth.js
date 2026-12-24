@@ -3,39 +3,27 @@
 /**
  * OAuth 2.1 for the assistant connector.
  *
- * Claude and ChatGPT register themselves (CIMD or dynamic client registration)
- * and send the member to the Atlas to sign in. Tokens are HMAC-signed with
- * the same secret as directory sessions, but a different prefix, so an
+ * An agent registers itself (a client metadata document or dynamic client
+ * registration) and sends the member to the Atlas to sign in. Tokens are
+ * HMAC-signed with the same secret as directory sessions, but a different prefix, so an
  * assistant token cannot be replayed against /api/database and a directory
  * session cannot call the connector.
  *
- * Nothing here is stored. A password change moves the password fingerprint
- * and every outstanding token stops verifying.
+ * No token is stored. Two things end one early: a password change, which moves
+ * the fingerprint inside it, and "Disconnect all agents", which refuses any
+ * token whose Allow came before that moment.
  */
 
 const crypto = require("crypto");
 const { passwordVersion } = require("../directory-auth");
+const { KINDS, recordConsent } = require("../consent-log");
+const { METADATA_HOSTS, isAllowedRedirectUri, matchesRegistered, agentLabel } = require("./agent-addresses");
 
 const DOMAIN = "atlas-assistant.v1";
 const SCOPE = "atlas:read";
 const CODE_TTL_MS = 5 * 60 * 1000;
 const ACCESS_TTL_MS = 60 * 60 * 1000;
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-
-const CLAUDE_CALLBACKS = new Set([
-  "https://claude.ai/api/mcp/auth_callback",
-  "https://claude.com/api/mcp/auth_callback",
-]);
-const CHATGPT_STABLE = "https://chatgpt.com/connector_platform_oauth_redirect";
-const CIMD_HOSTS = new Set([
-  "claude.ai",
-  "www.claude.ai",
-  "claude.com",
-  "www.claude.com",
-  "chatgpt.com",
-  "www.chatgpt.com",
-  "nousresearch.github.io",
-]);
 
 const redeemedCodes = new Map();
 const cimdCache = new Map();
@@ -110,33 +98,6 @@ function mcpResource(origin) {
   return `${origin}/api/assistant/mcp`;
 }
 
-function isAllowedRedirectUri(uri) {
-  let url;
-  try {
-    url = new URL(uri);
-  } catch {
-    return false;
-  }
-  if (url.username || url.password || url.hash) return false;
-  if (CLAUDE_CALLBACKS.has(uri) || uri === CHATGPT_STABLE) return true;
-  if (
-    url.protocol === "https:" &&
-    url.hostname === "chatgpt.com" &&
-    /^\/connector\/oauth\/[A-Za-z0-9_-]+$/.test(url.pathname) &&
-    !url.search
-  ) {
-    return true;
-  }
-  if (
-    url.protocol === "http:" &&
-    (url.hostname === "localhost" || url.hostname === "127.0.0.1") &&
-    url.pathname === "/callback"
-  ) {
-    return true;
-  }
-  return false;
-}
-
 function pkceOk(value) {
   // RFC 7636 unreserved set. The MCP client Hermes uses draws the verifier
   // from this whole alphabet, including "." and "~".
@@ -194,7 +155,7 @@ async function clientFromCimd(clientId) {
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" || !CIMD_HOSTS.has(url.hostname) || url.username || url.password) {
+  if (url.protocol !== "https:" || !METADATA_HOSTS.has(url.hostname) || url.username || url.password) {
     return null;
   }
   const cached = cimdCache.get(clientId);
@@ -227,33 +188,12 @@ async function resolveClient(clientId) {
   return clientFromDcr(clientId);
 }
 
-function loopbackCallback(uri) {
-  let url;
-  try {
-    url = new URL(uri);
-  } catch {
-    return false;
-  }
-  return (
-    url.protocol === "http:" &&
-    (url.hostname === "localhost" || url.hostname === "127.0.0.1") &&
-    url.pathname === "/callback" &&
-    !url.search
-  );
-}
-
 async function assertClientRedirect(clientId, redirectUri) {
   if (!isAllowedRedirectUri(redirectUri)) {
     throw oauthError(400, "invalid_request", "That assistant is not allowed to receive a sign-in code.");
   }
   const client = await resolveClient(clientId);
-  // Hermes Desktop keeps the public client document and then listens on
-  // whichever loopback port is free. The code is still bound by PKCE.
-  const sameLoopback =
-    String(clientId).startsWith("https://") &&
-    loopbackCallback(redirectUri) &&
-    client?.redirectUris.some(loopbackCallback);
-  if (!client || (!client.redirectUris.includes(redirectUri) && !sameLoopback)) {
+  if (!client || !matchesRegistered(redirectUri, client.redirectUris)) {
     throw oauthError(400, "invalid_client", "That assistant is not registered for this connection.");
   }
   return client;
@@ -302,14 +242,12 @@ function registerClient(body) {
   if (!redirectUris.length || redirectUris.length > 8) {
     throw oauthError(400, "invalid_client_metadata", "Provide the assistant's redirect URL.");
   }
-  if (redirectUris.some((uri) => !isAllowedRedirectUri(uri))) {
-    throw oauthError(400, "invalid_redirect_uri", "That assistant is not allowed to connect to the Atlas.");
+  // Some agents list every address they might use. The ones we know are kept,
+  // and a sign-in code can only ever be sent to one of those.
+  const unique = Array.from(new Set(redirectUris)).filter(isAllowedRedirectUri);
+  if (!unique.length) {
+    throw oauthError(400, "invalid_redirect_uri", "That agent is not allowed to connect to the Atlas.");
   }
-  const method = body?.token_endpoint_auth_method || "none";
-  if (method !== "none") {
-    throw oauthError(400, "invalid_client_metadata", "This connector only accepts public clients.");
-  }
-  const unique = Array.from(new Set(redirectUris));
   return {
     client_id: signClient(unique),
     client_id_issued_at: Math.floor(Date.now() / 1000),
@@ -345,8 +283,10 @@ async function completeConsent({ personId, fullName, passwordHash, body, origin 
     return { redirectTo: back.toString() };
   }
   const exp = new Date(Date.now() + CODE_TTL_MS).toISOString();
+  await recordConsent({ personId, kind: KINDS.AGENT_ALLOWED, detail: agentLabel(redirectUri) });
   const code = signPayload({
     purpose: "assistant-code",
+    allowedAt: Date.now(),
     personId,
     fullName,
     pwv: passwordVersion(passwordHash),
@@ -361,12 +301,18 @@ async function completeConsent({ personId, fullName, passwordHash, body, origin 
   return { redirectTo: back.toString() };
 }
 
-function issueTokens({ personId, fullName, pwv, clientId, aud }) {
+/**
+ * `allowedAt` is the moment the member pressed Allow, and a refresh carries it
+ * forward unchanged. A renewed token is never younger than the yes behind it,
+ * so a renewal cannot outrun "Disconnect all agents".
+ */
+function issueTokens({ personId, fullName, pwv, clientId, aud, allowedAt = 0 }) {
   const accessExp = new Date(Date.now() + ACCESS_TTL_MS).toISOString();
   const refreshExp = new Date(Date.now() + REFRESH_TTL_MS).toISOString();
   return {
     access_token: signPayload({
       purpose: "assistant",
+      allowedAt,
       personId,
       fullName,
       pwv,
@@ -379,6 +325,7 @@ function issueTokens({ personId, fullName, pwv, clientId, aud }) {
     expires_in: Math.floor(ACCESS_TTL_MS / 1000),
     refresh_token: signPayload({
       purpose: "assistant-refresh",
+      allowedAt,
       personId,
       fullName,
       pwv,
@@ -391,7 +338,7 @@ function issueTokens({ personId, fullName, pwv, clientId, aud }) {
 }
 
 async function exchangeToken(body, origin) {
-  const { requireLiveMember } = require("./directory");
+  const { requireConnectedMember } = require("./directory");
   const grant = String(body?.grant_type || "");
   const clientId = String(body?.client_id || "");
   const resource = String(body?.resource || "");
@@ -422,20 +369,21 @@ async function exchangeToken(body, origin) {
     if (!claimCodeJti(code.jti, new Date(code.exp).getTime())) {
       throw oauthError(400, "invalid_grant", "This sign-in code was already used.");
     }
-    await requireLiveMember(code);
+    await requireConnectedMember(code);
     return issueTokens(code);
   }
   if (grant === "refresh_token") {
     const refresh = readPayload(String(body?.refresh_token || ""), "assistant-refresh");
     if (refresh.clientId !== clientId) throw oauthError(400, "invalid_grant", "This refresh token belongs to a different assistant.");
     if (refresh.aud !== mcpResource(origin)) throw oauthError(400, "invalid_grant", "This refresh token is for a different server.");
-    const record = await requireLiveMember(refresh);
+    const record = await requireConnectedMember(refresh);
     return issueTokens({
       personId: refresh.personId,
       fullName: record.person.fullName || refresh.fullName,
       pwv: passwordVersion(record.auth.passwordHash),
       clientId: refresh.clientId,
       aud: refresh.aud,
+      allowedAt: refresh.allowedAt,
     });
   }
   throw oauthError(400, "unsupported_grant_type", "Unsupported sign-in grant.");
@@ -476,7 +424,6 @@ function authorizationServerMetadata(origin) {
 }
 
 module.exports = {
-  isAllowedRedirectUri,
   beginAuthorization,
   registerClient,
   completeConsent,
