@@ -23,9 +23,12 @@ const { AUTH_FILE, DATABASE_FILE, getLocalAuth } = require("../server/local-stor
 const { PEOPLE_HEADERS } = require("./sheet-schema.js");
 const { writeRealDataBatch } = require("../server/realdata-store");
 const { callTool } = require("../server/assistant/mcp");
+const { KINDS, MOCK_FILE: CONSENTS_FILE } = require("../server/consent-log");
 
 const readPeople = () => JSON.parse(fs.readFileSync(DATABASE_FILE, "utf8")).people;
 const readAuth = () => JSON.parse(fs.readFileSync(AUTH_FILE, "utf8"));
+const readConsents = () => (fs.existsSync(CONSENTS_FILE) ? JSON.parse(fs.readFileSync(CONSENTS_FILE, "utf8")) : []);
+const consentsOf = (id) => readConsents().filter((row) => row.personId === id).map((row) => row.kind);
 const personWith = (email) => readPeople().find((person) => person.email === email);
 
 const MIRA = {
@@ -49,6 +52,10 @@ async function linkChecks(post) {
   assert.strictEqual(preview.body.counts.created, 1);
   assert.strictEqual(readPeople().length, before.length, "a preview writes nothing");
 
+  const absent = await post({ action: "sync", knownOnly: true, people: [MIRA] });
+  assert.strictEqual(absent.body.counts.absent, 1);
+  assert.strictEqual(readPeople().length, before.length, "saving a Matchmaking profile makes no account here");
+
   const alice = before.find((person) => person.id === "mock-person-alice");
   const synced = await post({
     action: "sync",
@@ -68,26 +75,34 @@ async function linkChecks(post) {
   const mira = personWith("mira@example.org");
   assert.deepStrictEqual(mira.roleTypes, ["Community"]);
   assert.deepStrictEqual(mira.focusTags, ["Neurotechnology"]);
+  assert.strictEqual(mira.isPrivate, true, "being brought in shows nobody");
   assert.strictEqual(readPeople().filter((person) => person.email === "mira@example.org").length, 1);
   assert.deepStrictEqual(readPeople().find((person) => person.id === alice.id), alice, "an inner profile is untouched");
 
   await post({ action: "sync", people: [{ ...MIRA, hidden: true, tagline: "Sleep sensing" }] });
   assert.strictEqual(personWith("mira@example.org").isPrivate, true, "an unopened row follows Matchmaking");
+  await post({ action: "sync", people: [MIRA] });
+  assert.strictEqual(personWith("mira@example.org").isPrivate, true, "no longer hidden there is not a yes here");
   const latest = { ...MIRA, tagline: "Sleep sensing" };
 
   const unverified = await post({ action: "open", person: latest });
   assert(!JSON.stringify(unverified.body).includes("token="), "an unverified session gets no sign-in link");
+  assert.strictEqual(personWith("mira@example.org").isPrivate, true, "and cannot show the profile");
+  assert.deepStrictEqual(consentsOf(mira.id), []);
   const inner = await post({ action: "open", verified: true, person: { fullName: alice.fullName, email: alice.email } });
   assert(!JSON.stringify(inner.body).includes("token="), "the inner atlas is never opened from Matchmaking");
   const opened = await post({ action: "open", verified: true, person: latest });
   assert.strictEqual(opened.body.status, "open");
+  assert.strictEqual(personWith("mira@example.org").isPrivate, false, "asking to open it from a verified email shows her");
+  assert.deepStrictEqual(consentsOf(mira.id), [KINDS.PROFILE_SHOWN], "and the yes is on record");
   return new URL(opened.body.url).searchParams.get("token");
 }
 
-async function claimedChecks(post, redeem, token) {
+async function claimedChecks(post, redeem, token, send) {
   const session = await redeem(token);
   assert.strictEqual(session.status, 200, "the link signs her in");
   assert(readAuth()[personWith("mira@example.org").id].claimedAt, "opening the Atlas claims the account");
+  await visibilityChecks(send, session.body.auth.token);
 
   await post({ action: "sync", people: [{ ...MIRA, tagline: "Changed elsewhere", hidden: true }] });
   const mira = personWith("mira@example.org");
@@ -98,6 +113,22 @@ async function claimedChecks(post, redeem, token) {
   await post({ action: "sync", people: [{ fullName: "Unopened Example", email: "unopened@example.org" }] });
   assert.strictEqual((await post({ action: "remove", email: "unopened@example.org" })).body.status, "removed");
   assert(!JSON.stringify(readPeople()).includes("unopened@example.org"), "a removed person leaves no address behind");
+}
+
+async function visibilityChecks(send, session) {
+  const choose = (shown, token = session) =>
+    send("/api/member-visibility", { shown }, token ? { Authorization: `Bearer ${token}` } : {});
+  const before = personWith("mira@example.org");
+  assert.strictEqual((await choose(false, "")).status, 401, "only a signed-in member can choose");
+  assert.strictEqual((await choose("yes")).status, 400, "a choice is true or false");
+
+  const hidden = await choose(false);
+  assert.strictEqual(hidden.status, 200);
+  assert(!JSON.stringify(hidden.body).includes("mira@example.org"), "the answer carries no address");
+  assert.deepStrictEqual(personWith("mira@example.org"), { ...before, isPrivate: true }, "only the one flag moves");
+  await choose(true);
+  assert.deepStrictEqual(personWith("mira@example.org"), before);
+  assert.deepStrictEqual(consentsOf(before.id).slice(-2), [KINDS.PROFILE_HIDDEN, KINDS.PROFILE_SHOWN]);
 }
 
 /** Just enough of the Sheets client for the batch writer. */
@@ -164,6 +195,7 @@ async function assistantChecks() {
 async function main() {
   await getLocalAuth();
   const saved = [DATABASE_FILE, AUTH_FILE].map((file) => [file, fs.readFileSync(file, "utf8")]);
+  const consentsBefore = fs.existsSync(CONSENTS_FILE) ? fs.readFileSync(CONSENTS_FILE, "utf8") : null;
   const server = http.createServer(require("../server/index.mock"));
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -181,7 +213,7 @@ async function main() {
 
   try {
     const token = await linkChecks(post);
-    await claimedChecks(post, redeem, token);
+    await claimedChecks(post, redeem, token, send);
     await sheetChecks();
     await assistantChecks();
     delete process.env.ATLAS_LINK_SECRET;
@@ -189,6 +221,8 @@ async function main() {
     console.log("matchmaker link: all checks passed");
   } finally {
     for (const [file, content] of saved) fs.writeFileSync(file, content);
+    if (consentsBefore === null) fs.rmSync(CONSENTS_FILE, { force: true });
+    else fs.writeFileSync(CONSENTS_FILE, consentsBefore);
     await new Promise((resolve) => server.close(resolve));
   }
 }

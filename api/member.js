@@ -5,7 +5,8 @@
  *
  * Rewrites in vercel.json map legacy paths here via ?route=…
  *   login, refresh, claim, password, register, invite-claim, directory-names (retired),
- *   access-request, matchmaker (server to server, from Foresight Matchmaking)
+ *   access-request, visibility,
+ *   matchmaker (server to server, from Foresight Matchmaking)
  */
 
 const { createProfile } = require("../server/profile-store");
@@ -24,6 +25,7 @@ const {
 const { requestAccessLink } = require("../server/access-request");
 const { requestLoginLink, redeemLoginLink } = require("../server/login-link");
 const { handleMatchmakerLink } = require("../server/matchmaker-link");
+const { handleVisibility } = require("../server/visibility");
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -287,6 +289,7 @@ const ROUTES = {
   "login-link": handleLoginLink,
   "login-redeem": handleLoginRedeem,
   matchmaker: handleMatchmakerLink,
+  visibility: handleVisibility,
 };
 
 module.exports = async function handler(req, res) {

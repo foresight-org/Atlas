@@ -48,6 +48,11 @@ const SHEET_NAMES = {
    * Created on first write by server/login-events.js.
    */
   LOGIN_EVENTS: "LoginEvents",
+  /**
+   * Append-only record of what members agreed to and withdrew. Never served.
+   * Created on first write by server/consent-log.js.
+   */
+  CONSENTS: "Consents",
 };
 
 /** Try these in order when resolving the Real Data tab (sheet may use "Real Data" or "RealData"). */
@@ -271,6 +276,8 @@ const LOGIN_EVENTS_HEADERS = [
   "at",
 ];
 
+const CONSENTS_HEADERS = ["personId", "kind", "detail", "at"];
+
 /** Resolve a DailyTable tab name from a node slug ("berlin" → "DailyTable-Berlin"). */
 function dailyTableTabName(nodeSlug) {
   const label = { berlin: "Berlin", sf: "SF" }[nodeSlug];
@@ -323,6 +330,7 @@ module.exports = {
   POLL_VOTES_HEADERS,
   CONNECTIONS_HEADERS,
   LOGIN_EVENTS_HEADERS,
+  CONSENTS_HEADERS,
   dailyTableTabName,
   isLocationUnspecified,
   getSheetColumnLetter,

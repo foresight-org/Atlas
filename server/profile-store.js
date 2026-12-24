@@ -238,7 +238,6 @@ async function enrichLocation(person) {
   };
 
   if (!next.currentCity) {
-    next.currentCountry = "";
     next.currentCoordinates = { lat: 0, lng: 0 };
     return next;
   }
@@ -301,6 +300,13 @@ async function syncPersonToSheets(person, authContext) {
   updated.auth.lastProfileUpdatedAt = now;
 
   await upsertRealDataRecord(loaded.sheets, loaded.sheetName, updated);
+  if (Boolean(match.person.isPrivate) !== Boolean(updated.person.isPrivate)) {
+    const { KINDS, recordConsent } = require("./consent-log");
+    const kind = updated.person.isPrivate ? KINDS.PROFILE_HIDDEN : KINDS.PROFILE_SHOWN;
+    await recordConsent({ personId: person.id, kind, detail: "Atlas profile" }).catch((error) =>
+      console.error("[consent-log] a saved visibility change was not recorded", error?.message || error),
+    );
+  }
 
   return {
     person: updated.person,

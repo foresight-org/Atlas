@@ -10,7 +10,8 @@
  * Everyone who arrives this way is a community account. Nothing here can
  * create, change, or sign in a fellow, grantee, nodee, or team member.
  *
- *   sync    bring people in, or preview it with dryRun
+ *   sync    bring people in, private until they say otherwise. dryRun previews
+ *           it, and knownOnly refreshes people who already have an account
  *   open    one signed-in person asked to see the Atlas
  *   remove  they deleted their Matchmaking profile
  */
@@ -19,6 +20,7 @@ const crypto = require("crypto");
 const { normalizeEmail, findRecordsByEmail, accountEmails, maskEmail } = require("./account-emails");
 const { isCommunityPerson } = require("./role-types");
 const { cleanCard, fillBlanks, refreshUnclaimed, newCommunityRecord } = require("./matchmaker-card");
+const { KINDS, recordConsent } = require("./consent-log");
 const { loadRoster, commitRoster } = require("./matchmaker-roster");
 const { publicOrigin, requestLoginLink } = require("./login-link");
 const { mailConfigured } = require("./mail");
@@ -71,15 +73,17 @@ function findByName(records, fullName) {
  * Decide what one card means for the roster. Pure: the caller writes.
  *
  * created    no row had this email
+ * absent     no row had this email, and the caller only wanted known people
  * updated    their row was never opened, so Matchmaking still describes them
  * filled     they use the Atlas; only fields they left empty were filled
  * unchanged  nothing to write
  * inner      already a fellow, grantee, nodee, or team member. Left alone
  * same_name  that name has a different email here. Left for a person to check
  */
-function planOne(card, records) {
+function planOne(card, records, { knownOnly }) {
   const existing = findAccount(records, card.email);
   if (!existing) {
+    if (knownOnly) return { status: "absent" };
     const namesake = findByName(records, card.fullName);
     if (namesake) return { status: "same_name", record: namesake };
     return { status: "created", record: newCommunityRecord(card), write: "insert" };
@@ -97,13 +101,13 @@ function planOne(card, records) {
 }
 
 /** Plan a batch in order, so two cards for one person meet each other. */
-function planAll(cards, roster) {
+function planAll(cards, roster, { knownOnly = false } = {}) {
   const records = [...roster.records];
   const updates = new Map();
   const inserts = new Map();
   const results = cards.map((card) => {
-    const plan = planOne(card, records);
-    const id = plan.record.person.id;
+    const plan = planOne(card, records, { knownOnly });
+    const id = plan.record?.person.id;
     if (plan.write === "insert") {
       records.push(plan.record);
       inserts.set(id, plan.record);
@@ -117,7 +121,7 @@ function planAll(cards, roster) {
 }
 
 function tally(results) {
-  const counts = { created: 0, updated: 0, filled: 0, unchanged: 0, inner: 0, same_name: 0, invalid: 0 };
+  const counts = { created: 0, updated: 0, filled: 0, unchanged: 0, inner: 0, same_name: 0, absent: 0, invalid: 0 };
   for (const row of results) counts[row.status] += 1;
   return counts;
 }
@@ -127,9 +131,8 @@ function publicResult({ card, status, record }) {
   return {
     email: card.email,
     status,
-    ...(status === "same_name"
-      ? { onAtlas: maskEmail(accountEmails(record.person)[0] || "") }
-      : { atlasId: record.person.id }),
+    ...(status === "same_name" ? { onAtlas: maskEmail(accountEmails(record.person)[0] || "") } : {}),
+    ...(status !== "same_name" && record ? { atlasId: record.person.id } : {}),
   };
 }
 
@@ -148,7 +151,7 @@ async function syncPeople(body) {
   }
 
   const roster = await loadRoster({ write: !dryRun });
-  const plan = planAll(cards, roster);
+  const plan = planAll(cards, roster, { knownOnly: body?.knownOnly === true });
   if (!dryRun) await commitRoster(roster, plan);
   const results = [...plan.results.map(publicResult), ...invalid];
   return { dryRun, counts: tally(results), results };
@@ -160,19 +163,28 @@ async function syncPeople(body) {
  * A community account goes straight in when Matchmaking says the person
  * opened a link in their own inbox. Everyone else gets the Atlas's ordinary
  * sign-in email, so a Matchmaking session is never a key to the inner atlas.
+ *
+ * The button they pressed says what others will see. From a verified person
+ * that is the yes that shows a new profile. Otherwise it stays private, and
+ * the Atlas asks once they have signed in.
  */
 async function openAtlas(body, req) {
   const card = cleanCard(body?.person);
   if (!card) throw fail(400, "A name and an email are needed.");
 
+  const verified = body?.verified === true;
+  card.shown = verified && !card.hidden;
   const roster = await loadRoster({ write: true });
   const plan = planAll([card], roster);
-  await commitRoster(roster, plan);
   const [{ status, record }] = plan.results;
   if (status === "same_name") return { status: "review" };
+  if (card.shown && (status === "created" || status === "updated")) {
+    await recordConsent({ personId: record.person.id, kind: KINDS.PROFILE_SHOWN, detail: "Foresight Matchmaking" });
+  }
+  await commitRoster(roster, plan);
 
   const origin = publicOrigin(req);
-  if (body?.verified === true && isCommunityPerson(record.person)) {
+  if (verified && isCommunityPerson(record.person)) {
     const { issueSignInToken } = require("./directory-auth");
     const token = issueSignInToken(record.person.id, HANDOFF_TTL_MS);
     return { status: "open", url: `${origin}/claim?token=${encodeURIComponent(token)}` };

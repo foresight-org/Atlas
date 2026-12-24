@@ -10,6 +10,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog@1.1.6";
 import foresightIconUrl from "../../assets/Foresight_RGB_Icon_Black.png?url";
 import { AgentAccessNote } from "../community/AgentAccessNote";
 import { Button } from "../ui/button";
+import { ProfileVisibilityChoice } from "./ProfileVisibilityChoice";
 import { Dialog, DialogOverlay, DialogPortal } from "../ui/dialog";
 import {
   FORESIGHT_FELLOWSHIP_URL,
@@ -21,13 +22,15 @@ import { Z_INDEX_WELCOME } from "../../constants/zIndex";
 interface CommunityWelcomeProps {
   fullName: string;
   onDismiss: () => void;
+  /** Given only while the profile is private. Saves the yes, then resolves. */
+  onShowProfile?: () => Promise<void>;
 }
 
 function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] || "";
 }
 
-export function CommunityWelcome({ fullName, onDismiss }: CommunityWelcomeProps) {
+export function CommunityWelcome({ fullName, onDismiss, onShowProfile }: CommunityWelcomeProps) {
   const name = firstName(fullName);
 
   return (
@@ -74,9 +77,19 @@ export function CommunityWelcome({ fullName, onDismiss }: CommunityWelcomeProps)
               </li>
             </ul>
 
-            <Button type="button" className="mt-6 min-h-11 w-full" onClick={onDismiss}>
-              Enter the community
-            </Button>
+            {onShowProfile ? (
+              <ProfileVisibilityChoice
+                onShow={async () => {
+                  await onShowProfile();
+                  onDismiss();
+                }}
+                onKeepPrivate={onDismiss}
+              />
+            ) : (
+              <Button type="button" className="mt-6 min-h-11 w-full" onClick={onDismiss}>
+                Enter the community
+              </Button>
+            )}
             <div className="mt-4 flex justify-center">
               <AgentAccessNote />
             </div>

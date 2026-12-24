@@ -419,7 +419,6 @@ async function enrichCoordinates(person) {
     return {
       ...person,
       currentCity: "",
-      currentCountry: "",
       currentCoordinates: { lat: 0, lng: 0 },
     };
   }

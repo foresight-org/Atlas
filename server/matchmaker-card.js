@@ -4,8 +4,10 @@
  * A Matchmaking profile, reduced to what a community card shows.
  *
  * The email is kept on the row as the account key and is never displayed.
- * Matchmaking decides `hidden`. A hidden person gets an account and stays off
- * every list until they change that on their Atlas profile.
+ *
+ * Nobody is shown because they were brought in. A row starts private, and
+ * `shown` is true only when the person asked to open the Atlas after reading
+ * what others would see. `hidden` is Matchmaking's own setting, and it wins.
  */
 
 const crypto = require("crypto");
@@ -41,6 +43,7 @@ function cleanCard(input) {
     email,
     fullName,
     hidden: input?.hidden === true,
+    shown: false,
     focusTags: normalizeFocusTags(Array.isArray(input?.focus) ? [...new Set(input.focus)] : []),
   };
   for (const [key, { column, max }] of Object.entries(TEXT_FIELDS)) card[column] = text(input?.[key], max);
@@ -70,7 +73,8 @@ function fillBlanks(person, card) {
 
 /** Nobody has opened this row, so the newer Matchmaking profile describes them. */
 function refreshUnclaimed(person, card) {
-  const next = { ...person, fullName: card.fullName, isPrivate: card.hidden };
+  const isPrivate = card.hidden || (person.isPrivate === true && !card.shown);
+  const next = { ...person, fullName: card.fullName, isPrivate };
   for (const column of COLUMNS) if (card[column]) next[column] = card[column];
   if (card.focusTags.length > 0) next.focusTags = card.focusTags;
   const watched = ["fullName", "isPrivate", "focusTags", ...COLUMNS];
@@ -87,7 +91,7 @@ function communityId(email) {
 
 function newCommunityRecord(card) {
   const now = new Date().toISOString();
-  const { email, fullName, hidden, focusTags } = card;
+  const { email, fullName, shown, focusTags } = card;
   return {
     person: {
       id: communityId(email),
@@ -105,7 +109,7 @@ function newCommunityRecord(card) {
       calendarEmail: null,
       availabilityUrl: null,
       isAlumni: false,
-      isPrivate: hidden,
+      isPrivate: !shown,
       visibleToCommunity: false,
       email,
       otherEmails: "",
