@@ -15,6 +15,7 @@ if (credPath && !fs.existsSync(path.resolve(credPath))) {
 const { google } = require("googleapis");
 const { getSpreadsheetId } = require("../scripts/sheet-schema.js");
 const { assertPublicWriteSecret } = require("../server/public-write-secret.js");
+const { literalRow } = require("../server/sheet-cells");
 const { normalizeBerlinSecureWorkshopRsvps } = require("../server/event-corrections");
 const { enrichRsvpsForApi } = require("../server/rsvp-enrichment");
 const { assertRsvpWriteAllowed } = require("../server/rsvp-event-guard");
@@ -196,7 +197,7 @@ module.exports = async function handler(req, res) {
         range: `'${SHEET_RSVPS}'!A:G`,
         valueInputOption: "USER_ENTERED",
         insertDataOption: "INSERT_ROWS",
-        requestBody: { values: [row] },
+        requestBody: { values: [literalRow(row)] },
       });
       invalidateSheetReadCache();
       return res.status(201).json({
