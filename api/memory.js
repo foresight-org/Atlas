@@ -30,8 +30,8 @@ function ingestAllowed(req) {
 }
 
 function memberSession(req) {
-  const { readDirectoryTokenFromRequest, verifyDirectorySessionToken } = require("../server/directory-auth");
-  return verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+  const { requireLiveDirectorySession } = require("../server/directory-auth");
+  return requireLiveDirectorySession(req);
 }
 
 module.exports = async function handler(req, res) {
@@ -46,7 +46,7 @@ module.exports = async function handler(req, res) {
     if (req.method === "GET") {
       let session;
       try {
-        session = memberSession(req);
+        session = await memberSession(req);
       } catch {
         return res.status(401).json({ error: "Sign in to view a Node's memory." });
       }

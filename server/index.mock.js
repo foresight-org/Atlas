@@ -44,10 +44,7 @@ const {
   LUMA_FILE,
 } = require("./local-storage");
 const {
-  getDirectorySessionFromRequest,
-  verifyDirectorySessionToken,
   requireLiveDirectorySession,
-  readDirectoryTokenFromRequest,
   personFromRegisterInvite,
 } = require("./directory-auth");
 const { assertPublicWriteSecret } = require("./public-write-secret");
@@ -198,7 +195,7 @@ app.post("/api/member-login", async (req, res) => {
 
 app.post("/api/member-password", async (req, res) => {
   try {
-    const session = getDirectorySessionFromRequest(req);
+    const session = await requireLiveDirectorySession(req);
     const result = await changeLocalMemberPassword(
       session,
       req.body?.currentPassword,
@@ -216,7 +213,7 @@ app.post("/api/member-password", async (req, res) => {
 
 app.post("/api/member-refresh", async (req, res) => {
   try {
-    const session = getDirectorySessionFromRequest(req);
+    const session = await requireLiveDirectorySession(req);
     const result = await refreshLocalMemberSession(session);
     res.json(result);
   } catch (error) {
@@ -369,7 +366,7 @@ app.post("/api/member-access-request", async (req, res) => {
 
 app.post("/api/profile", async (req, res) => {
   try {
-    const session = getDirectorySessionFromRequest(req);
+    const session = await requireLiveDirectorySession(req);
     const result = await saveLocalProfile(req.body?.person, session);
     res.json(result);
   } catch (error) {

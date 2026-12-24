@@ -30,10 +30,10 @@ async function setVisibility({ personId, shown, from }) {
 async function handleVisibility(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-  const { getDirectorySessionFromRequest } = require("./directory-auth");
+  const { requireLiveDirectorySession } = require("./directory-auth");
   let session;
   try {
-    session = getDirectorySessionFromRequest(req);
+    session = await requireLiveDirectorySession(req);
   } catch {
     return res.status(401).json({ error: "Sign in to change who can see your profile." });
   }

@@ -27,11 +27,8 @@ const { resolveVoter } = require("../server/polls/voter");
  * cold start.
  */
 function requireSession(req) {
-  const {
-    readDirectoryTokenFromRequest,
-    verifyDirectorySessionToken,
-  } = require("../server/directory-auth");
-  return verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+  const { requireLiveDirectorySession } = require("../server/directory-auth");
+  return requireLiveDirectorySession(req);
 }
 
 /** Database unreachable or overloaded — a retry, not the voter's fault. */
@@ -59,7 +56,7 @@ module.exports = async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
       if (String(req.query?.admin || "") === "1") {
-        return res.status(200).json(await listAdminPolls(requireSession(req)));
+        return res.status(200).json(await listAdminPolls(await requireSession(req)));
       }
       const slug = String(req.query?.slug || req.query?.id || "").trim();
       if (!slug) {
@@ -94,7 +91,7 @@ module.exports = async function handler(req, res) {
         const poll = await addProject(body, req, voter);
         return res.status(200).json({ poll, voterKey: voter.deviceKey });
       }
-      const session = requireSession(req);
+      const session = await requireSession(req);
       if (action === "create") return res.status(201).json({ poll: await createPoll(session, body) });
       if (action === "update") return res.status(200).json({ poll: await updatePoll(session, body) });
       return res.status(400).json({ error: "Unknown action. Use create, update, vote, or addProject." });

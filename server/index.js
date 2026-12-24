@@ -22,7 +22,6 @@ const {
   authenticateDirectoryLogin,
   changeDirectoryPassword,
   refreshDirectorySession,
-  getDirectorySessionFromRequest,
   readDirectoryTokenFromRequest,
   requireLiveDirectorySession,
   peekClaimToken,
@@ -363,7 +362,7 @@ app.post("/api/member-access-request", async (req, res) => {
  */
 app.post("/api/profile", async (req, res) => {
   try {
-    const session = getDirectorySessionFromRequest(req);
+    const session = await requireLiveDirectorySession(req);
     const result = await saveProfile(req.body?.person, session);
     res.json(result);
   } catch (error) {

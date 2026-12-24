@@ -290,13 +290,19 @@ async function changeDirectoryPassword(token, currentPassword, nextPassword) {
   const normalizedCurrentPassword = String(currentPassword || "");
   const validatedNextPassword = validateNewPassword(nextPassword);
 
-  const loaded = await loadRealDataRecords({ write: true });
+  const loaded = await loadRealDataRecords({ write: true, fresh: true });
   const match = loaded.records.find(
     (record) => record.person.id === session.personId,
   );
 
   if (!match) {
     throw new Error("We could not find your RealData row.");
+  }
+
+  if (session.pwv && session.pwv !== passwordVersion(match.auth.passwordHash)) {
+    const err = new Error("Your password changed. Please sign in again.");
+    err.statusCode = 401;
+    throw err;
   }
 
   const validCurrentPassword = match.auth.passwordHash
@@ -847,8 +853,12 @@ async function redeemSignInLink(token) {
 async function refreshDirectorySession(token) {
   const session = verifyDirectorySessionToken(token);
 
-  const { records } = await loadRealDataRecords();
-  const match = records.find((record) => record.person.id === session.personId);
+  let records = await loadSessionRecords();
+  let match = records.find((record) => record.person.id === session.personId);
+  if (!sessionMatchesRecord(session, match)) {
+    records = await loadSessionRecords({ fresh: true });
+    match = records.find((record) => record.person.id === session.personId);
+  }
   if (!match) {
     const err = new Error("We could not find your RealData row.");
     err.statusCode = 404;
@@ -868,7 +878,7 @@ async function refreshDirectorySession(token) {
 }
 
 /** Roster rows used to confirm a session still matches the current password. */
-async function loadSessionRecords() {
+async function loadSessionRecords(options = {}) {
   const { isLocalMockMode, getLocalDatabase, getLocalAuth } = require("./local-storage");
   if (isLocalMockMode()) {
     const [db, auth] = await Promise.all([getLocalDatabase(), getLocalAuth()]);
@@ -877,22 +887,32 @@ async function loadSessionRecords() {
       auth: auth[person.id] || { passwordHash: "" },
     }));
   }
-  const { records } = await loadRealDataRecords();
+  const { records } = await loadRealDataRecords({ fresh: Boolean(options.fresh) });
   return records;
 }
 
+function sessionMatchesRecord(session, match) {
+  if (!match) return false;
+  if (!session.pwv) return true;
+  return session.pwv === passwordVersion(match.auth?.passwordHash);
+}
+
 /**
- * Session check for routes that return member data.
+ * Session check for routes that return or change member data.
  * A password change invalidates tokens minted after this change.
  * Tokens issued before password versions existed stay valid until refresh
  * reissues them, so a deploy does not sign current members out.
+ * If the cached roster disagrees, the sheet is read once more before refusing.
  */
 async function requireLiveDirectorySession(req) {
   const session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
-  const records = await loadSessionRecords();
-  const match = records.find((record) => record.person.id === session.personId);
-  const stale = Boolean(session.pwv) && session.pwv !== passwordVersion(match?.auth?.passwordHash);
-  if (!match || stale) {
+  let records = await loadSessionRecords();
+  let match = records.find((record) => record.person.id === session.personId);
+  if (!sessionMatchesRecord(session, match)) {
+    records = await loadSessionRecords({ fresh: true });
+    match = records.find((record) => record.person.id === session.personId);
+  }
+  if (!sessionMatchesRecord(session, match)) {
     const err = new Error("Please sign in again.");
     err.statusCode = 401;
     throw err;

@@ -12,10 +12,7 @@
  */
 
 const express = require("express");
-const {
-  verifyDirectorySessionToken,
-  readDirectoryTokenFromRequest,
-} = require("../directory-auth");
+const { requireLiveDirectorySession } = require("../directory-auth");
 const {
   beginAuthorization,
   registerClient,
@@ -271,7 +268,7 @@ async function handleAssistantRequest(req, res, explicitRoute) {
       if (req.method !== "POST") return sendJson(res, 405, { error: "Method not allowed" });
       let session;
       try {
-        session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+        session = await requireLiveDirectorySession(req);
       } catch {
         return sendJson(res, 401, { error: "Sign in with your Foresight profile to connect an assistant." });
       }
@@ -297,7 +294,7 @@ async function handleAssistantRequest(req, res, explicitRoute) {
       if (req.method !== "POST") return sendJson(res, 405, { error: "Method not allowed" });
       let session;
       try {
-        session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+        session = await requireLiveDirectorySession(req);
       } catch {
         return sendJson(res, 401, { error: "Sign in to disconnect your agents." });
       }
@@ -308,7 +305,7 @@ async function handleAssistantRequest(req, res, explicitRoute) {
       if (req.method !== "POST") return sendJson(res, 405, { error: "Method not allowed" });
       let session;
       try {
-        session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+        session = await requireLiveDirectorySession(req);
       } catch {
         return sendJson(res, 401, { error: "Sign in to review this profile change." });
       }
