@@ -366,7 +366,7 @@ async function main() {
     return;
   }
 
-  const outPath = path.join(__dirname, "../public/data/database.json");
+  const outPath = path.join(__dirname, "../mock/database.local.json");
   await fs.mkdir(path.dirname(outPath), { recursive: true });
   await fs.writeFile(outPath, JSON.stringify(database, null, 2), "utf8");
 

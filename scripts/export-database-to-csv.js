@@ -111,7 +111,7 @@ function toCsv(headers, rows) {
 }
 
 async function main() {
-  const dbPath = path.join(__dirname, "../public/data/database.json");
+  const dbPath = path.join(__dirname, "../mock/database.local.json");
   const raw = await fs.readFile(dbPath, "utf8");
   const database = JSON.parse(raw);
 

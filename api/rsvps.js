@@ -15,6 +15,7 @@ if (credPath && !fs.existsSync(path.resolve(credPath))) {
 const { google } = require("googleapis");
 const { getSpreadsheetId } = require("../scripts/sheet-schema.js");
 const { assertPublicWriteSecret } = require("../server/public-write-secret.js");
+const { requireLiveDirectorySession } = require("../server/directory-auth");
 const { literalRow } = require("../server/sheet-cells");
 const { normalizeBerlinSecureWorkshopRsvps } = require("../server/event-corrections");
 const { enrichRsvpsForApi } = require("../server/rsvp-enrichment");
@@ -139,6 +140,11 @@ module.exports = async function handler(req, res) {
 
   if (req.method === "GET") {
     try {
+      await requireLiveDirectorySession(req);
+    } catch (e) {
+      return res.status(e.statusCode || 401).json({ error: "Sign in to view RSVPs." });
+    }
+    try {
       // One cached full-db read (includes RSVPs) — avoid a second values.get
       // just to load the RSVPs tab before Luma enrichment.
       const database = await getFullDatabaseFromSheet();
@@ -155,7 +161,17 @@ module.exports = async function handler(req, res) {
   }
 
   if (req.method === "POST") {
+    let session;
+    try {
+      session = await requireLiveDirectorySession(req);
+    } catch (e) {
+      return res.status(e.statusCode || 401).json({ error: "Sign in to save an RSVP." });
+    }
     if (!assertPublicWriteSecret(req, res)) return;
+    if (req.body && typeof req.body === "object") {
+      req.body.personId = session.personId;
+      req.body.fullName = session.fullName;
+    }
     const sheets = await getSheetsClientForWrite();
     if (!sheets) return res.status(503).json({ error: "RSVP write not configured (missing GOOGLE_SERVICE_ACCOUNT_KEY or GOOGLE_APPLICATION_CREDENTIALS)" });
     const { eventId, eventTitle, personId, fullName, status } = req.body || {};

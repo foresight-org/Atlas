@@ -129,7 +129,7 @@ function summarizeFieldCoverage(people, field, isCoord) {
 }
 
 async function main() {
-  const dbPath = path.join(__dirname, "../public/data/database.json");
+  const dbPath = path.join(__dirname, "../mock/database.local.json");
   let currentPeople = [];
   try {
     const raw = await fs.readFile(dbPath, "utf8");

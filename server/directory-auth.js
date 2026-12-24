@@ -97,6 +97,7 @@ function issueDirectorySession(record) {
     personId: record.person.id,
     fullName: record.person.fullName,
     mustChangePassword: !!record.auth.mustChangePassword,
+    pwv: passwordVersion(record.auth.passwordHash),
     exp: expiresAt,
   };
 
@@ -337,7 +338,12 @@ function getDirectorySessionFromRequest(req) {
 function issueClaimToken(personId) {
   const id = String(personId || "").trim();
   if (!id) throw new Error("issueClaimToken requires a personId.");
-  const payload = { personId: id, purpose: "claim", iat: Date.now() };
+  const payload = {
+    personId: id,
+    purpose: "claim",
+    iat: Date.now(),
+    exp: new Date(Date.now() + CLAIM_TTL_MS).toISOString(),
+  };
   const encodedPayload = base64UrlEncode(JSON.stringify(payload));
   return `${encodedPayload}.${getSessionSignature(encodedPayload)}`;
 }
@@ -360,6 +366,8 @@ function issueClaimToken(personId) {
  */
 
 const RESET_TTL_MS = 1000 * 60 * 60 * 24; // 24 hours
+/** Claim links stop working after 30 days, even if the profile is still unclaimed. */
+const CLAIM_TTL_MS = 1000 * 60 * 60 * 24 * 30;
 /** Self-serve sign-in links. An invite lives 14 days, so the 7-day reminder still opens. */
 const SIGNIN_TTL_MS = 1000 * 60 * 60 * 24;
 const SIGNIN_INVITE_TTL_MS = 1000 * 60 * 60 * 24 * 14;
@@ -443,11 +451,13 @@ function verifyClaimToken(token) {
   if ((!isClaim && !isReset && !isSignIn) || !payload.personId) {
     throw unauthorized("This sign-in link is invalid.");
   }
-  if ((isReset || isSignIn) && (!payload.exp || new Date(payload.exp).getTime() <= Date.now())) {
+  if ((isReset || isSignIn || isClaim) && (!payload.exp || new Date(payload.exp).getTime() <= Date.now())) {
     throw unauthorized(
       isSignIn
         ? "This sign-in link has expired. Ask for a fresh one from the atlas."
-        : "This reset link has expired. Ask for a fresh one.",
+        : isClaim
+          ? "This claim link has expired. Ask for a fresh one."
+          : "This reset link has expired. Ask for a fresh one.",
     );
   }
 
@@ -826,10 +836,32 @@ async function refreshDirectorySession(token) {
     throw err;
   }
 
+  if (session.pwv && session.pwv !== passwordVersion(match.auth.passwordHash)) {
+    const err = new Error("Your password changed. Please sign in again.");
+    err.statusCode = 401;
+    throw err;
+  }
+
   return {
     person: match.person,
     auth: issueDirectorySession(match),
   };
+}
+
+/**
+ * Session check for routes that return member activity.
+ * A password change invalidates tokens minted before it.
+ */
+async function requireLiveDirectorySession(req) {
+  const session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+  const { records } = await loadRealDataRecords();
+  const match = records.find((record) => record.person.id === session.personId);
+  if (!match || session.pwv !== passwordVersion(match.auth.passwordHash)) {
+    const err = new Error("Please sign in again.");
+    err.statusCode = 401;
+    throw err;
+  }
+  return session;
 }
 
 module.exports = {
@@ -841,6 +873,7 @@ module.exports = {
   getDirectorySessionFromRequest,
   issueDirectorySession,
   verifyDirectorySessionToken,
+  requireLiveDirectorySession,
   readDirectoryTokenFromRequest,
   hashPassword,
   verifyPasswordHash,

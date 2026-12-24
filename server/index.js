@@ -97,7 +97,7 @@ app.get("/api/database", async (req, res) => {
     const msg = error?.message || "Failed to read database from sheet.";
     const hint =
       msg.includes("credentials") || msg.includes("configured")
-        ? " Set GOOGLE_SHEETS_API_KEY (or GOOGLE_SERVICE_ACCOUNT_KEY) and SPREADSHEET_ID in .env.local. Share the sheet with 'Anyone with the link can view' for API key. See docs/SHEETS_SYNC.md."
+        ? " Set GOOGLE_SHEETS_API_KEY (or GOOGLE_SERVICE_ACCOUNT_KEY) and SPREADSHEET_ID in .env.local. Keep the sheet private and share it with the service account. See docs/SHEETS_SYNC.md."
         : "";
     res.status(503).json({ error: msg + hint });
   }

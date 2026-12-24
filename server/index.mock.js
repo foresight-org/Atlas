@@ -381,7 +381,12 @@ app.post("/api/profile", async (req, res) => {
   }
 });
 
-app.get("/api/rsvps", async (_req, res) => {
+app.get("/api/rsvps", async (req, res) => {
+  try {
+    verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+  } catch {
+    return res.status(401).json({ error: "Sign in to view RSVPs." });
+  }
   try {
     const rsvps = normalizeBerlinSecureWorkshopRsvps(await listLocalRsvps());
     return res.json(await enrichRsvpsForApi(rsvps));
@@ -393,6 +398,16 @@ app.get("/api/rsvps", async (_req, res) => {
 });
 
 app.post("/api/rsvps", async (req, res) => {
+  let session;
+  try {
+    session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+  } catch {
+    return res.status(401).json({ error: "Sign in to save an RSVP." });
+  }
+  if (req.body && typeof req.body === "object") {
+    req.body.personId = session.personId;
+    req.body.fullName = session.fullName;
+  }
   if (!assertPublicWriteSecret(req, res)) return;
   try {
     const row = await appendLocalRsvp(req.body || {});
@@ -405,6 +420,11 @@ app.post("/api/rsvps", async (req, res) => {
 });
 
 app.get("/api/checkins", async (req, res) => {
+  try {
+    verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+  } catch {
+    return res.status(401).json({ error: "Sign in to view check-ins." });
+  }
   try {
     const rows = await listLocalCheckins({
       nodeSlug: req.query?.nodeSlug,
@@ -420,6 +440,16 @@ app.get("/api/checkins", async (req, res) => {
 });
 
 app.post("/api/checkins", async (req, res) => {
+  let session;
+  try {
+    session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+  } catch {
+    return res.status(401).json({ error: "Sign in to check in." });
+  }
+  if (req.body && typeof req.body === "object") {
+    req.body.personId = session.personId;
+    req.body.fullName = session.fullName;
+  }
   if (!assertPublicWriteSecret(req, res)) return;
   try {
     const row = await appendLocalCheckin(req.body || {});
