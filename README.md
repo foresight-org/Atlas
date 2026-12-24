@@ -24,16 +24,7 @@ Signed out, the globe shows only how many people are in each city. Members sign 
 
 New here? **[CONTRIBUTING.md](CONTRIBUTING.md)** · **[docs/README.md](docs/README.md)** · **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** · Security: **[.github/SECURITY.md](.github/SECURITY.md)**
 
-**Hosting goal:** keep the app runnable on **sovereign on-prem compute at a node**, not only on public cloud. Today we ship on Vercel; the same Express API + static `dist/` is what you’ll run on the node — see **[docs/SELF_HOSTING.md](docs/SELF_HOSTING.md)**.
-
-## What it does
-
-- **Map** — One marker per person at their profile location; search and filters; travel and RSVPs as card context. The programs layer colors pins by role. The community layer colors pins and groups the list by focus area. Someone with no focus area stays in the list as “No focus area yet.”
-- **Programming** — Per-node calendars with sheet + live Luma merge, RSVPs, and check-ins.
-- **Open to meet** — Members with booking links (`/open-to-meet`); book or invite from Connections too.
-- **Directory** — Claim / magic-link onboarding; member sessions are sheet-backed.
-
-The directory is **invitation / claim-link gated** (not a fully public directory browse).
+**Hosting goal:** keep the app runnable on **sovereign on-prem compute at a node**, not only on public cloud. Today it runs on Vercel. The same Express API and static `dist/` run on a node. See **[docs/SELF_HOSTING.md](docs/SELF_HOSTING.md)**.
 
 ## Running it locally
 
