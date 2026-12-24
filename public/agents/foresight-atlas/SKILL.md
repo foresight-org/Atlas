@@ -13,7 +13,7 @@ mcpServers:
     url: https://atlas.foresight.org/api/assistant/mcp
 ```
 
-Hermes, Claude Code, and Cursor can add that URL directly. Claude Team and Enterprise need an organization owner to add the connector first. After that, the person still signs in as themselves.
+Any agent that supports remote MCP servers with OAuth sign-in can use it, whichever model it runs. The address is all it needs: it registers itself, and the person signs in and presses Allow in their browser. An agent on the person's own computer can always connect. A hosted agent works when its sign-in address is on the Atlas's list. If you cannot add an MCP server yourself, give the person the address and tell them where your settings are.
 
 ## What you can do
 
@@ -31,7 +31,7 @@ Call only these tools. Lists are the people that member would see in the Atlas.
 - `berlin_landscape` — public organisations on the Berlin AI map. `view` is `all`, `science-safety`, `science`, `safety`, `frontier`, or `residency`. `query` matches a name or address, such as CIC. Not the member directory.
 - `node_memory` — published graph for `berlin`, `sf`, or `cape-town`: hard problems, topics, insights, conversation labels. Fellows and grantees only. Empty when nothing has been published. The globe's sample graph is not included. Recordings and transcripts are not stored.
 
-A community account receives community profiles and the team. It does not receive fellows, grantees, prize winners, or nodees. A fellow account does not receive the community account list. A community account comes from an event invitation or from a Foresight Matchmaking profile. Changing the Atlas password disconnects every assistant.
+A community account receives community profiles and the team. It does not receive fellows, grantees, prize winners, or nodees. A fellow account does not receive the community account list. A community account comes from an event invitation or from a Foresight Matchmaking profile. Private profiles never appear. The person can disconnect every agent from their Atlas profile, and changing the Atlas password does the same.
 
 ## Useful first steps
 

@@ -1116,7 +1116,7 @@ export function ProfilePage({
             </div>
 
             <OpenToMeetProfileStatus person={draft} />
-            <AgentConnectPrompt />
+            <AgentConnectPrompt token={identity?.token} />
           </div>
 
           <div className="grid min-w-0 gap-10 px-4 py-8 sm:px-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.85fr)] lg:px-10 lg:py-10 lg:gap-12">

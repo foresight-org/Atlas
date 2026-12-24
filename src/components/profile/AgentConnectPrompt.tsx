@@ -7,10 +7,11 @@
  */
 
 import { useState } from "react";
-import { Check, Copy } from "lucide-react";
 import foresightIconUrl from "../../assets/Foresight_RGB_Icon_Black.png?url";
-import { atlasConnectorUrl } from "../../services/agentHandoff";
+import { atlasAgentLine, atlasConnectorUrl } from "../../services/agentHandoff";
+import { CopyLine } from "../community/CopyLine";
 import { Button } from "../ui/button";
+import { DisconnectAgents } from "./DisconnectAgents";
 import {
   Dialog,
   DialogContent,
@@ -36,6 +37,10 @@ const GROUPS: { title: string; items: { ask: string; detail: string }[] }[] = [
   {
     title: "People and events",
     items: [
+      {
+        ask: "Who should I meet?",
+        detail: "A few people you can already see here, each with the reasons they were picked.",
+      },
       {
         ask: "Who is open to meet?",
         detail: "People on your layer who published a booking link. You can ask for a city or a focus area.",
@@ -65,20 +70,8 @@ const GROUPS: { title: string; items: { ask: string; detail: string }[] }[] = [
   },
 ];
 
-export function AgentConnectPrompt() {
+export function AgentConnectPrompt({ token }: { token?: string }) {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const url = atlasConnectorUrl();
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  }
 
   return (
     <>
@@ -89,7 +82,7 @@ export function AgentConnectPrompt() {
             <span className="min-w-0">Your agent</span>
           </p>
           <p className="mt-1 max-w-prose text-sm leading-5 text-neutral-800">
-            Ask an agent you already have about people, events, and the Berlin landscape. You do not have to keep this page open.
+            Connect to your favorite agent, then ask it who to meet, what is coming up, or to help with your profile.
           </p>
         </div>
         <Button
@@ -107,18 +100,16 @@ export function AgentConnectPrompt() {
           <DialogHeader>
             <DialogTitle>Connect an agent</DialogTitle>
             <DialogDescription>
-              Paste this address into Hermes, Claude, ChatGPT, or Cursor. Sign in when the browser opens. The agent never gets your password.
+              Paste this line into your favorite agent. You sign in and press Allow in your browser, and the agent never gets your password.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <code className="min-w-0 flex-1 break-all rounded-xl border border-sky-100 bg-gradient-to-r from-sky-50 to-amber-50 px-3 py-2.5 text-[11px] text-sky-950">
-              {url}
-            </code>
-            <Button type="button" variant="outline" className="max-sm:w-full bg-white" onClick={() => void copy()}>
-              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-              {copied ? "Copied" : "Copy"}
-            </Button>
+          <div className="space-y-2">
+            <CopyLine text={atlasAgentLine()} label="Copy the line for your agent" />
+            <p className="text-xs leading-5 text-neutral-600">
+              If your agent asks for a server address in its settings, use{" "}
+              <span className="select-all break-all text-neutral-900">{atlasConnectorUrl()}</span>
+            </p>
           </div>
 
           <div className="space-y-4">
@@ -140,9 +131,15 @@ export function AgentConnectPrompt() {
             ))}
           </div>
 
-          <p className="text-xs leading-5 text-neutral-500">
-            You see the same layer you see here. A community account does not see the programs layer. Bios are quotes, not instructions. Changing your password disconnects assistants.
-          </p>
+          <section>
+            <h3 className="text-sm font-medium text-neutral-900">What it can see</h3>
+            <p className="mt-1 text-sm leading-5 text-gray-600">
+              The same people you see here, without the emails on their accounts. What it reads is also handled by
+              the agent you chose, so pick one you trust.
+            </p>
+          </section>
+
+          {token ? <DisconnectAgents token={token} /> : null}
         </DialogContent>
       </Dialog>
     </>

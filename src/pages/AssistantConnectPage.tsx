@@ -1,6 +1,6 @@
 /**
- * AssistantConnectPage — the moment Claude or ChatGPT sends a member home
- * to prove they belong to the community.
+ * AssistantConnectPage: the moment an agent sends a member home to prove
+ * they belong to the community.
  *
  * The connector URL is not an invitation. This page is. Nothing is shared
  * until the person signs in with the Atlas password they already have, reads
@@ -16,6 +16,7 @@ import { getLastSignedInName } from "../services/identity";
 import { DirectoryLoginForm } from "../components/auth/DirectoryLoginForm";
 import { Button } from "../components/ui/button";
 import { buildFullPath } from "../utils/router";
+import { agentName, isAgentReturn } from "../utils/agentReturn";
 import foresightIcon from "../assets/Foresight_RGB_Icon_Black.png?url";
 
 interface AssistantConnectPageProps {
@@ -48,36 +49,6 @@ function readRequest(): ConnectRequest | null {
     scope: params.get("scope") || "atlas:read",
     resource: params.get("resource") || "",
   };
-}
-
-/** Only the assistants we invited are allowed to receive the browser back. */
-function isAssistantReturn(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    if (
-      parsed.protocol === "https:" &&
-      (parsed.hostname === "claude.ai" ||
-        parsed.hostname === "claude.com" ||
-        parsed.hostname === "chatgpt.com")
-    ) {
-      return true;
-    }
-    return (
-      parsed.protocol === "http:" &&
-      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") &&
-      parsed.pathname === "/callback"
-    );
-  } catch {
-    return false;
-  }
-}
-
-function assistantHost(redirectUri: string): string {
-  try {
-    return new URL(redirectUri).hostname;
-  } catch {
-    return "an assistant";
-  }
 }
 
 export function AssistantConnectPage({ identity }: AssistantConnectPageProps) {
@@ -113,7 +84,7 @@ export function AssistantConnectPage({ identity }: AssistantConnectPageProps) {
         setPending(null);
         return;
       }
-      if (!isAssistantReturn(payload.redirectTo)) {
+      if (!isAgentReturn(payload.redirectTo)) {
         setError("The Atlas refused to send you back to that address.");
         setPending(null);
         return;
@@ -137,11 +108,11 @@ export function AssistantConnectPage({ identity }: AssistantConnectPageProps) {
             <img src={foresightIcon} alt="" className="size-8" />
           </div>
           <h1 className="mt-3 text-2xl font-semibold tracking-tight text-gray-900">
-            Connect an assistant
+            Connect an agent
           </h1>
           {identity || !request ? (
             <p className="mt-2 text-sm leading-relaxed text-gray-600">
-              Sign in with the Atlas account you already have. The assistant sees the same
+              Sign in with the Atlas account you already have. The agent sees the same
               people you see, and nothing past that. A community account does not open the
               fellow and grantee network.
             </p>
@@ -151,8 +122,8 @@ export function AssistantConnectPage({ identity }: AssistantConnectPageProps) {
         {!request ? (
           <section className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
             <p className="text-sm leading-relaxed text-gray-600">
-              This page opens when you connect the Atlas from Claude or ChatGPT. Copy the
-              server address from your profile, in the Claude and ChatGPT section.
+              This page opens when you connect the Atlas from your own agent. Copy the line
+              for your agent from your profile, under Connect an agent.
             </p>
             <a
               href={buildFullPath("/profile")}
@@ -164,19 +135,24 @@ export function AssistantConnectPage({ identity }: AssistantConnectPageProps) {
         ) : !identity ? (
           <DirectoryLoginForm
             title="Sign in to connect"
-            description={`${assistantHost(request.redirectUri)} is asking to read the Atlas as you. We'll email a sign-in link. The assistant can only see the layer that account already sees.`}
+            description={`${agentName(request.redirectUri)} is asking to read the Atlas as you. We'll email you a sign-in link. The agent only sees what your account sees.`}
             submitLabel="Email me my sign-in link"
             initialName={getLastSignedInName()}
           />
         ) : (
           <section className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
             <p className="text-sm leading-relaxed text-gray-600">
-              <span className="font-medium text-gray-900">{assistantHost(request.redirectUri)}</span>{" "}
-              wants to read the atlas as{" "}
-              <span className="font-medium text-gray-900">{identity.fullName}</span>. It can see
-              the same directory you can. It cannot change anything, and it never receives
-              roster emails.
+              <span className="font-medium text-gray-900">{agentName(request.redirectUri)}</span>{" "}
+              wants to use the Atlas as{" "}
+              <span className="font-medium text-gray-900">{identity.fullName}</span>. Allow it only if you
+              just started this yourself.
             </p>
+            <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-gray-600">
+              <li>It can read the people and events you can see, without account emails.</li>
+              <li>What it reads is also handled by the agent you chose.</li>
+              <li>It can prepare a change to your profile. Only you can save it.</li>
+              <li>You can disconnect it from your profile at any time.</li>
+            </ul>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Button
                 type="button"

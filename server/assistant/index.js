@@ -8,7 +8,7 @@
  * ASSISTANT_CONNECTOR_ENABLED=false to make every route answer 404.
  *
  * Unauthenticated calls never receive community data. They receive a 401
- * that tells Claude or ChatGPT where to send the member to sign in.
+ * that tells the agent where to send the member to sign in.
  */
 
 const express = require("express");
@@ -26,9 +26,10 @@ const {
   authorizationServerMetadata,
   mcpResource,
 } = require("./oauth");
-const { assistantMayConnect, loadAuthRecord, loadCommunity, requireLiveMember } = require("./directory");
+const { assistantMayConnect, loadAuthRecord, loadCommunity, requireConnectedMember } = require("./directory");
 const { listTools, callTool } = require("./mcp");
 const { reviewProfileProposal } = require("./profile-proposal");
+const { KINDS, recordConsent } = require("../consent-log");
 
 const urlencoded = express.urlencoded({ extended: false });
 const hits = new Map();
@@ -134,6 +135,7 @@ function routeOf(req, explicit) {
   if (path.endsWith("/register")) return "register";
   if (path.endsWith("/consent")) return "consent";
   if (path.endsWith("/profile-proposal")) return "profile-proposal";
+  if (path.endsWith("/disconnect")) return "disconnect";
   return "";
 }
 
@@ -172,9 +174,11 @@ async function handleMcp(req, res, origin) {
 
   let member;
   try {
-    member = await requireLiveMember(access);
-  } catch {
-    return unauthorized(res, origin);
+    member = await requireConnectedMember(access);
+  } catch (error) {
+    if (error?.statusCode === 401) return unauthorized(res, origin);
+    console.error("[assistant] member check failed", error?.message || error);
+    return sendJson(res, 503, { error: "The Atlas could not answer that just now." });
   }
 
   const message = req.body;
@@ -289,6 +293,17 @@ async function handleAssistantRequest(req, res, explicitRoute) {
       });
       return sendJson(res, 200, { redirectTo });
     }
+    if (route === "disconnect") {
+      if (req.method !== "POST") return sendJson(res, 405, { error: "Method not allowed" });
+      let session;
+      try {
+        session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+      } catch {
+        return sendJson(res, 401, { error: "Sign in to disconnect your agents." });
+      }
+      await recordConsent({ personId: session.personId, kind: KINDS.AGENTS_DISCONNECTED, detail: "Atlas profile" });
+      return sendJson(res, 200, { disconnected: true });
+    }
     if (route === "profile-proposal") {
       if (req.method !== "POST") return sendJson(res, 405, { error: "Method not allowed" });
       let session;
@@ -332,6 +347,7 @@ function mountAssistant(app) {
   app.all("/api/assistant/register", wrap("register"));
   app.all("/api/assistant/consent", wrap("consent"));
   app.all("/api/assistant/profile-proposal", wrap("profile-proposal"));
+  app.all("/api/assistant/disconnect", wrap("disconnect"));
   app.all("/api/assistant/oauth-protected-resource", wrap("protected-resource"));
   app.all("/.well-known/oauth-protected-resource", wrap("protected-resource"));
   app.all("/.well-known/oauth-protected-resource/*", wrap("protected-resource"));
