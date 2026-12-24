@@ -37,8 +37,8 @@ pnpm dev        # Vite :3000 + API :3001 (/api proxied)
 
 Open **http://localhost:3000**.
 
-- **Without Google credentials** — `pnpm dev` uses the **file-backed mock API** (`server/index.mock.js` + `mock/`). Ideal for OSS contributors; no production sheet access required.
-- **With credentials** — Copy `.env.example` → `.env.local`, set `SPREADSHEET_ID` and a service account (or read-only API key). Details: [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md).
+- **Without Google credentials:** `pnpm dev` uses the **file-backed mock API** (`server/index.mock.js` + `mock/`). Ideal for OSS contributors; no production sheet access required.
+- **With credentials:** copy `.env.example` → `.env.local`, set `SPREADSHEET_ID` and a service account (or read-only API key). Details: [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md).
 
 ```bash
 pnpm dev:api    # API only
@@ -53,7 +53,7 @@ pnpm build      # required before opening a PR
 | **Vercel** (current production) | [docs/VERCEL_ENV.md](docs/VERCEL_ENV.md), [docs/VERCEL_CLI.md](docs/VERCEL_CLI.md) |
 | **On-prem / node host** (target) | [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md) |
 
-Set **SPREADSHEET_ID**, **GOOGLE_SERVICE_ACCOUNT_KEY**, and **DIRECTORY_SESSION_SECRET** on the host. Keep the sheet **private** (share with the service account as Editor — not “anyone with the link” unless you intentionally accept that tradeoff).
+Set **SPREADSHEET_ID**, **GOOGLE_SERVICE_ACCOUNT_KEY**, and **DIRECTORY_SESSION_SECRET** on the host. Keep the sheet **private** (share with the service account as Editor, not “anyone with the link” unless you intentionally accept that tradeoff).
 
 ## Tech stack
 
@@ -66,7 +66,7 @@ Set **SPREADSHEET_ID**, **GOOGLE_SERVICE_ACCOUNT_KEY**, and **DIRECTORY_SESSION_
 
 ```
 src/                 # React app
-src/services/        # API clients — database.ts is the main façade
+src/services/        # API clients. database.ts is the main façade
 api/                 # Vercel serverless routes
 server/              # Express for local + on-prem; sheet + Signal
 mock/                # File-backed data for contributors without keys
