@@ -378,5 +378,5 @@ async function main() {
 
 main().catch((err) => {
   console.error("Sync failed (will use existing database.json):", err.message);
-  process.exit(0); // Don't fail build — fall back to committed JSON
+  process.exit(0); // Don't fail a local sync; the site does not publish this file
 });

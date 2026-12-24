@@ -18,22 +18,30 @@ require("dotenv").config({ path: ".env.local" });
 require("dotenv").config();
 
 const { getSpreadsheetId } = require("./sheet-schema");
+const fs = require("fs");
+const path = require("path");
 const {
   loadRealDataRecords,
   scorePersonRichness,
 } = require("../server/realdata-store");
 
-/** Names that are clearly not real people. */
-const JUNK_NAMES = ["dantevonhespburg@gmail.com", "jsarkar"];
+const LOCAL_CLEANUP = path.resolve(__dirname, "data/cleanup-realdata.local.json");
 
-/** Same person stored under multiple rows — keep one, delete the others. */
-const DUPLICATE_GROUPS = [
-  ["Konstantinos Konstantinidis", "Kostas Konstantinidis"],
-  ["Logan  Collins", "Logan T Collins", "Logan Thrasher Collins"],
-  ["Qiu Yunyan", "Yunyan Qiu"],
-  ["David A Leigh", "Professor David A Leigh"],
-  ["Robin D Hanson", "Robin Hanson"],
-];
+/** One-off duplicate and junk lists stay local. The public repo does not carry roster names. */
+function loadCleanupLists() {
+  if (!fs.existsSync(LOCAL_CLEANUP)) {
+    throw new Error(
+      "Place the one-off cleanup lists at scripts/data/cleanup-realdata.local.json. That file stays local.",
+    );
+  }
+  const parsed = JSON.parse(fs.readFileSync(LOCAL_CLEANUP, "utf8"));
+  return {
+    junkNames: Array.isArray(parsed.junkNames) ? parsed.junkNames : [],
+    duplicateGroups: Array.isArray(parsed.duplicateGroups) ? parsed.duplicateGroups : [],
+  };
+}
+
+const { junkNames: JUNK_NAMES, duplicateGroups: DUPLICATE_GROUPS } = loadCleanupLists();
 
 const norm = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
 

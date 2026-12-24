@@ -1163,22 +1163,22 @@ function getMockLumaGuests(lumaEventId) {
   const fixtures = {
     "mock-luma-berlin-1": [
       {
-        user_email: "bradley@foresight.org",
-        user_name: "Bradley Clark Royes",
+        user_email: "casey@example.org",
+        user_name: "Casey Staff",
         registered_at: "2026-05-01T12:00:00.000Z",
       },
     ],
     "mock-luma-berlin-kickoff-2026": [
       {
-        user_email: "bradley@foresight.org",
-        user_name: "Bradley Clark Royes",
+        user_email: "casey@example.org",
+        user_name: "Casey Staff",
         registered_at: "2026-04-01T10:00:00.000Z",
       },
       {
         // Name-only fixture — no roster email on the guest.
-        user_name: "Allison Duettmann",
-        user_first_name: "Allison",
-        user_last_name: "Duettmann",
+        user_name: "Alice Example",
+        user_first_name: "Alice",
+        user_last_name: "Example",
         registered_at: "2026-04-02T10:00:00.000Z",
       },
     ],

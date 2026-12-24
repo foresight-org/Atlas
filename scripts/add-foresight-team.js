@@ -26,25 +26,31 @@ const {
   cloneRecord,
 } = require("../server/realdata-store");
 
-const IMG = (path) => `https://foresight.org/wp-content/uploads/${path}`;
+const fs = require("fs");
+const path = require("path");
 
-/** Team roster as listed on the About page (photos are the page's own assets). */
-const TEAM = [
-  { fullName: "Allison Duettmann", title: "CEO", img: IMG("2025/08/Allison-Duettman-t.png") },
-  { fullName: "Karolina Eklöw", title: "COO", img: IMG("2025/08/Karolina-t.png") },
-  { fullName: "Boston Nyer", title: "CFO (Fractional)", img: IMG("2025/08/Boston-Nyer-t.png") },
-  { fullName: "Beatrice Erkers", title: "Program Director, Existential Hope", img: IMG("2025/08/Beatrice-Erkers.png") },
-  { fullName: "Lydia La Roux", title: "Program Manager, Events & Fellowship", img: IMG("2025/08/lydia-t.png") },
-  { fullName: "Amber Duettmann", title: "Advisor", img: IMG("2025/08/Amber-t.png") },
-  { fullName: "Lisa Stenvinkel", title: "Interim Communications Manager", img: IMG("2026/04/Lisa-Stenvinkel-t.png") },
-  { fullName: "Madeleine Parker", title: "Program Director, Strategy and Development", img: IMG("2026/03/Madeleine-Parker.png") },
-  { fullName: "Bradley Clark Royes", title: "AI Node Manager, Berlin", img: IMG("2025/12/Bradley-t.png") },
-  { fullName: "Rachel Farley", title: "Node Manager, San Francisco", img: "" },
-  { fullName: "Martina Pepiciello", title: "Communications Specialist, Existential Hope", img: IMG("2025/12/Martina-t.png") },
-  { fullName: "Tara Padovan-Hickman", title: "Executive Assistant to CEO", img: IMG("2025/12/Tara-t.png") },
-  { fullName: "Kristy Hilands", title: "Special Projects (Advisor)", img: IMG("2026/01/Kristy-t.png") },
-  { fullName: "Sherry Hull", title: "Administrative Manager", img: IMG("2026/03/Sherry-t.png") },
-];
+const IMG = (uploadPath) =>
+  uploadPath ? `https://foresight.org/wp-content/uploads/${uploadPath}` : "";
+
+const TEAM_PATH = path.resolve(__dirname, "data/foresight-team.local.json");
+
+/** Team seed stays local. The public repo does not carry a name list. */
+function loadTeam() {
+  if (!fs.existsSync(TEAM_PATH)) {
+    throw new Error(
+      "Place the team seed at scripts/data/foresight-team.local.json. That file stays local.",
+    );
+  }
+  const parsed = JSON.parse(fs.readFileSync(TEAM_PATH, "utf8"));
+  if (!Array.isArray(parsed)) throw new Error("foresight-team.local.json must be a list.");
+  return parsed.map((member) => ({
+    fullName: member.fullName,
+    title: member.title,
+    img: IMG(member.imagePath || ""),
+  }));
+}
+
+const TEAM = loadTeam();
 
 const fold = (s) =>
   String(s || "")

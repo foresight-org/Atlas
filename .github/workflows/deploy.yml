@@ -34,12 +34,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Sync database from Google Sheet
-        env:
-          GOOGLE_SHEETS_API_KEY: ${{ secrets.GOOGLE_SHEETS_API_KEY }}
-          SPREADSHEET_ID: ${{ vars.SPREADSHEET_ID }}
-        run: node scripts/sync-sheet-to-json.js
-
       - name: Sync events (Sheet + Luma)
         env:
           GOOGLE_SHEETS_API_KEY: ${{ secrets.GOOGLE_SHEETS_API_KEY }}
@@ -51,6 +45,11 @@ jobs:
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
         run: pnpm run build
+
+      - name: Refuse a published roster
+        run: |
+          node scripts/check-atlas-preview.js
+          test ! -f dist/data/database.json
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

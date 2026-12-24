@@ -2,7 +2,7 @@
 /**
  * Sync fellows from the Foresight website into the Google Sheet (RealData tab).
  *
- * 1. Appends new fellows (from FELLOWS_TO_ADD or --from-file=website-fellows.json) to RealData.
+ * 1. Appends new fellows from --from-file=website-fellows.json, or from a local name list.
  * 2. Fetches each fellow's bio and profile image URL (og:image) from foresight.org/people/{slug}/
  *    and writes expandedProjectDescription and profileImageUrl. Images stay hosted on foresight.org.
  *
@@ -32,27 +32,15 @@ const {
   normalizeName,
 } = require("../server/realdata-store.js");
 
-/** Fellows we know are on the website (2026) but may be missing from the sheet. */
-const FELLOWS_TO_ADD = [
-  "Abigail Olvera",
-  "Alberto Privitera",
-  "Alex Plesa",
-  "Avery Krieger",
-  "Constanze Albrecht",
-  "Donnacha Fitzgerald",
-  "Elisa Kallioniemi",
-  "Fin Moorhouse",
-  "Gianluca Cidonio",
-  "Huixin Zhan",
-  "Jakub Lála",
-  "Kathryn Shelley",
-  "Keith Patarroyo",
-  "Konlin Shen",
-  "Léo Pio-Lopez",
-  "Mahlaqua Mila Noor",
-  "Mateo Petel",
-  "Max Kanwal",
-];
+const LOCAL_FELLOWS = path.resolve(__dirname, "data/fellows-to-add.local.json");
+
+/** Fellow names stay local. Pass --from-file, or keep scripts/data/fellows-to-add.local.json. */
+function loadLocalFellows() {
+  if (!fs.existsSync(LOCAL_FELLOWS)) return [];
+  const parsed = JSON.parse(fs.readFileSync(LOCAL_FELLOWS, "utf8"));
+  if (!Array.isArray(parsed)) throw new Error("fellows-to-add.local.json must be a list of names.");
+  return parsed.map((name) => String(name || "").trim()).filter(Boolean);
+}
 
 function slugify(value) {
   return String(value || "")
@@ -188,7 +176,11 @@ async function main() {
   const fromFileArg = process.argv.find((a) => a.startsWith("--from-file="));
   const fromFilePath = fromFileArg ? fromFileArg.split("=")[1] : null;
 
-  let fellowsToAdd = FELLOWS_TO_ADD.map((fullName) => ({ fullName, year: 2026, type: "Fellow", slug: null }));
+  let fellowsToAdd = loadLocalFellows().map((fullName) => ({ fullName, year: 2026, type: "Fellow", slug: null }));
+  if (!fromFilePath && fellowsToAdd.length === 0 && !biosOnly) {
+    console.error("Pass --from-file=scripts/website-fellows.json, or place names in scripts/data/fellows-to-add.local.json.");
+    process.exit(1);
+  }
   if (fromFilePath) {
     const abs = path.isAbsolute(fromFilePath) ? fromFilePath : path.resolve(process.cwd(), fromFilePath);
     if (!fs.existsSync(abs)) {

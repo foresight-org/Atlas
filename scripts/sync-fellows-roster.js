@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Reconcile the canonical fellows roster (scripts/data/fellows-roster.tsv)
- * against the RealData sheet.
+ * Reconcile the local fellows roster (scripts/data/fellows-roster.tsv)
+ * against the RealData sheet. That TSV stays off the public repository.
  *
  * The TSV is the **source of truth** for: full name, cohort year, focus area,
  * fellowship type (Regular → Fellow, Senior → Senior Fellow) and email.
@@ -44,6 +44,7 @@ const {
 } = require("../server/realdata-store");
 
 const ROSTER_PATH = path.resolve(__dirname, "data/fellows-roster.tsv");
+const ALIAS_PATH = path.resolve(__dirname, "data/fellows-aliases.local.json");
 
 /** Roster focus label → canonical preset focus tag used across the app. */
 const FOCUS_MAP = {
@@ -62,22 +63,15 @@ const PRESET_FOCUS_TAGS = new Set(Object.values(FOCUS_MAP));
  * the roster spelling → the existing sheet spelling. A "⚠" note means the two
  * spellings genuinely differ and a human should pick the canonical one.
  */
-const NAME_ALIASES = [
-  ["AJ Kourabi", "Abduljawad Kourabi"],
-  ["Ala Shaabana", "Ala"],
-  ["Dmitrii Usynin", "Dima Usynin"],
-  ["Elena Sergeyeva", "Elena Sergeeva"], // ⚠ spelling
-  ["Georgios Kaissis", "George Kaissis"],
-  ["Ghada Almashaqbeh", "Ghada"],
-  ["Jim Seale", "James Seale"],
-  ["Kostas Konstantinidis", "Konstantinos Konstantinidis"],
-  ["Matthew Allcock", "Matt Allcock"],
-  ["Mikayla Maki", "Mikayla"],
-  ["Rob Meagley", "Dr Robert Meagly"], // ⚠ spelling (Meagley/Meagly)
-  ["Mariëlle van Kouten", "Mariëlle van Kooten"], // ⚠ spelling (Kouten/Kooten)
-  ["Romain Fontyne", "Romain Fontaine"], // ⚠ spelling (Fontyne/Fontaine)
-  ["Yip Fai, Tse", "Yip Fai, Tsei"], // ⚠ spelling (Tse/Tsei)
-];
+/** Optional local aliases. The public repo does not carry roster names. */
+function loadNameAliases() {
+  if (!fs.existsSync(ALIAS_PATH)) return [];
+  const parsed = JSON.parse(fs.readFileSync(ALIAS_PATH, "utf8"));
+  if (!Array.isArray(parsed)) {
+    throw new Error("scripts/data/fellows-aliases.local.json must be a list of name pairs.");
+  }
+  return parsed.filter((pair) => Array.isArray(pair) && pair.length === 2);
+}
 
 const HONORIFICS = new Set(["dr", "mr", "mrs", "ms", "prof", "professor"]);
 const NAME_PARTICLES = new Set(["von", "van", "de", "der", "den", "del", "di", "la", "le", "du"]);
@@ -120,6 +114,11 @@ function matchKeys(value) {
 }
 
 function parseRoster() {
+  if (!fs.existsSync(ROSTER_PATH)) {
+    throw new Error(
+      "Place the fellows roster at scripts/data/fellows-roster.tsv. That file stays local and is not committed.",
+    );
+  }
   const raw = fs.readFileSync(ROSTER_PATH, "utf8");
   const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
   const [, ...dataLines] = lines; // drop header
@@ -206,7 +205,7 @@ async function main() {
     byFold.get(f).push(record);
   }
   const aliasToSheetFold = new Map(
-    NAME_ALIASES.map(([roster, sheet]) => [foldName(roster), foldName(sheet)]),
+    loadNameAliases().map(([roster, sheet]) => [foldName(roster), foldName(sheet)]),
   );
 
   /** Gather candidate sheet records for a roster name (dedup by rowNumber). */
