@@ -186,7 +186,7 @@ async function openAtlas(body, req) {
   const origin = publicOrigin(req);
   if (verified && isCommunityPerson(record.person)) {
     const { issueSignInToken } = require("./directory-auth");
-    const token = issueSignInToken(record.person.id, HANDOFF_TTL_MS);
+    const token = issueSignInToken(record.person.id, HANDOFF_TTL_MS, record.auth?.passwordHash);
     return { status: "open", url: `${origin}/claim?token=${encodeURIComponent(token)}` };
   }
 

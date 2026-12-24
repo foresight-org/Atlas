@@ -21,10 +21,7 @@ if (credPath && !fs.existsSync(path.resolve(credPath))) {
 const { atlasScope } = require("../server/atlas-read");
 const { layeredDirectory, requestedDirectoryLayer } = require("../server/directory-layer");
 const { sendCachedDirectory } = require("../server/atlas-response-cache");
-const {
-  verifyDirectorySessionToken,
-  readDirectoryTokenFromRequest,
-} = require("../server/directory-auth");
+const { requireLiveDirectorySession } = require("../server/directory-auth");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", req.headers.origin || "*");
@@ -39,7 +36,7 @@ module.exports = async function handler(req, res) {
   // The atlas is an internal tool: a valid member session is required.
   let session;
   try {
-    session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+    session = await requireLiveDirectorySession(req);
   } catch {
     return res.status(401).json({ error: "Sign in to view the directory." });
   }

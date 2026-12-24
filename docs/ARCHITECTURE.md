@@ -14,7 +14,7 @@ in the codebase, read this before editing anything that talks to the network.
   exact same handlers so behavior matches production.
 - **Clients are API-first.** The browser talks to `/api/*` and never loads
   static JSON at runtime. The sheet can be re-exported to
-  `public/data/database.json` for backups, but the app itself doesn't use it.
+  `mock/database.local.json` for local scripts, but the app itself doesn't use it.
 
 ## Runtime flow
 

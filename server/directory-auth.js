@@ -404,12 +404,14 @@ function issuePasswordResetToken(personId, currentPasswordHash, ttlMs = RESET_TT
  * Verify a claim OR reset token (they share the /claim page and endpoint).
  * Returns the payload; check `payload.purpose` to tell them apart.
  */
-function issueSignInToken(personId, ttlMs = SIGNIN_TTL_MS) {
+function issueSignInToken(personId, ttlMs = SIGNIN_TTL_MS, passwordHash = "") {
   const id = String(personId || "").trim();
   if (!id) throw new Error("issueSignInToken requires a personId.");
   const payload = {
     personId: id,
     purpose: "signin",
+    // Bound to the password at issue time, so a later password change kills the link.
+    pwv: passwordVersion(passwordHash),
     iat: Date.now(),
     exp: new Date(Date.now() + ttlMs).toISOString(),
   };
@@ -451,7 +453,14 @@ function verifyClaimToken(token) {
   if ((!isClaim && !isReset && !isSignIn) || !payload.personId) {
     throw unauthorized("This sign-in link is invalid.");
   }
-  if ((isReset || isSignIn || isClaim) && (!payload.exp || new Date(payload.exp).getTime() <= Date.now())) {
+  // Claim links issued before expiry existed still carry the time they were
+  // minted. Treat that as the start of the same 30-day window.
+  const expiresAt = payload.exp
+    ? new Date(payload.exp).getTime()
+    : isClaim && Number.isFinite(payload.iat)
+      ? payload.iat + CLAIM_TTL_MS
+      : NaN;
+  if ((isReset || isSignIn || isClaim) && (!Number.isFinite(expiresAt) || expiresAt <= Date.now())) {
     throw unauthorized(
       isSignIn
         ? "This sign-in link has expired. Ask for a fresh one from the atlas."
@@ -674,6 +683,11 @@ async function peekClaimToken(token) {
     throw err;
   }
   if (payload.purpose === "signin") {
+    if (payload.pwv && payload.pwv !== passwordVersion(match.auth.passwordHash)) {
+      const err = new Error("This sign-in link is no longer valid. Ask for a fresh one.");
+      err.statusCode = 401;
+      throw err;
+    }
     return {
       person: { id: match.person.id, fullName: match.person.fullName },
       alreadyClaimed: false,
@@ -801,6 +815,11 @@ async function redeemSignInLink(token) {
     err.statusCode = 404;
     throw err;
   }
+  if (payload.pwv && payload.pwv !== passwordVersion(match.auth.passwordHash)) {
+    const err = new Error("This sign-in link is no longer valid. Ask for a fresh one.");
+    err.statusCode = 401;
+    throw err;
+  }
 
   const updated = cloneRecord(match);
   const firstClaim = !updated.auth.claimedAt;
@@ -848,15 +867,32 @@ async function refreshDirectorySession(token) {
   };
 }
 
+/** Roster rows used to confirm a session still matches the current password. */
+async function loadSessionRecords() {
+  const { isLocalMockMode, getLocalDatabase, getLocalAuth } = require("./local-storage");
+  if (isLocalMockMode()) {
+    const [db, auth] = await Promise.all([getLocalDatabase(), getLocalAuth()]);
+    return (db.people || []).map((person) => ({
+      person,
+      auth: auth[person.id] || { passwordHash: "" },
+    }));
+  }
+  const { records } = await loadRealDataRecords();
+  return records;
+}
+
 /**
- * Session check for routes that return member activity.
- * A password change invalidates tokens minted before it.
+ * Session check for routes that return member data.
+ * A password change invalidates tokens minted after this change.
+ * Tokens issued before password versions existed stay valid until refresh
+ * reissues them, so a deploy does not sign current members out.
  */
 async function requireLiveDirectorySession(req) {
   const session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
-  const { records } = await loadRealDataRecords();
+  const records = await loadSessionRecords();
   const match = records.find((record) => record.person.id === session.personId);
-  if (!match || session.pwv !== passwordVersion(match.auth.passwordHash)) {
+  const stale = Boolean(session.pwv) && session.pwv !== passwordVersion(match?.auth?.passwordHash);
+  if (!match || stale) {
     const err = new Error("Please sign in again.");
     err.statusCode = 401;
     throw err;

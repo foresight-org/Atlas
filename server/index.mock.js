@@ -46,6 +46,7 @@ const {
 const {
   getDirectorySessionFromRequest,
   verifyDirectorySessionToken,
+  requireLiveDirectorySession,
   readDirectoryTokenFromRequest,
   personFromRegisterInvite,
 } = require("./directory-auth");
@@ -122,7 +123,7 @@ app.get("/api/database", async (req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
   let session;
   try {
-    session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+    session = await requireLiveDirectorySession(req);
   } catch {
     return res.status(401).json({ error: "Sign in to view the directory." });
   }
@@ -383,7 +384,7 @@ app.post("/api/profile", async (req, res) => {
 
 app.get("/api/rsvps", async (req, res) => {
   try {
-    verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+    await requireLiveDirectorySession(req);
   } catch {
     return res.status(401).json({ error: "Sign in to view RSVPs." });
   }
@@ -400,7 +401,7 @@ app.get("/api/rsvps", async (req, res) => {
 app.post("/api/rsvps", async (req, res) => {
   let session;
   try {
-    session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+    session = await requireLiveDirectorySession(req);
   } catch {
     return res.status(401).json({ error: "Sign in to save an RSVP." });
   }
@@ -421,7 +422,7 @@ app.post("/api/rsvps", async (req, res) => {
 
 app.get("/api/checkins", async (req, res) => {
   try {
-    verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+    await requireLiveDirectorySession(req);
   } catch {
     return res.status(401).json({ error: "Sign in to view check-ins." });
   }
@@ -442,7 +443,7 @@ app.get("/api/checkins", async (req, res) => {
 app.post("/api/checkins", async (req, res) => {
   let session;
   try {
-    session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+    session = await requireLiveDirectorySession(req);
   } catch {
     return res.status(401).json({ error: "Sign in to check in." });
   }

@@ -24,7 +24,7 @@ const {
   refreshDirectorySession,
   getDirectorySessionFromRequest,
   readDirectoryTokenFromRequest,
-  verifyDirectorySessionToken,
+  requireLiveDirectorySession,
   peekClaimToken,
   claimDirectoryProfile,
   personFromRegisterInvite,
@@ -78,7 +78,7 @@ app.get("/api/database", async (req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
   let session;
   try {
-    session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+    session = await requireLiveDirectorySession(req);
   } catch {
     return res.status(401).json({ error: "Sign in to view the directory." });
   }

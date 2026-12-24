@@ -1195,6 +1195,12 @@ async function redeemLocalSignIn(token) {
   }
   const auth = await getLocalAuth();
   const current = auth[person.id] || { passwordHash: "", claimedAt: "" };
+  const { passwordVersion } = require("./directory-auth");
+  if (payload.pwv && payload.pwv !== passwordVersion(current.passwordHash)) {
+    const err = new Error("This sign-in link is no longer valid. Ask for a fresh one.");
+    err.statusCode = 401;
+    throw err;
+  }
   const firstClaim = !current.claimedAt;
   if (firstClaim) {
     auth[person.id] = {
@@ -1209,7 +1215,7 @@ async function redeemLocalSignIn(token) {
     person,
     auth: issueDirectorySession({
       person,
-      auth: { mustChangePassword: false },
+      auth: { passwordHash: current.passwordHash || "", mustChangePassword: false },
     }),
     firstClaim,
   };
