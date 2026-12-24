@@ -97,6 +97,7 @@ function issueDirectorySession(record) {
     personId: record.person.id,
     fullName: record.person.fullName,
     mustChangePassword: !!record.auth.mustChangePassword,
+    pwv: passwordVersion(record.auth.passwordHash),
     exp: expiresAt,
   };
 
@@ -289,13 +290,19 @@ async function changeDirectoryPassword(token, currentPassword, nextPassword) {
   const normalizedCurrentPassword = String(currentPassword || "");
   const validatedNextPassword = validateNewPassword(nextPassword);
 
-  const loaded = await loadRealDataRecords({ write: true });
+  const loaded = await loadRealDataRecords({ write: true, fresh: true });
   const match = loaded.records.find(
     (record) => record.person.id === session.personId,
   );
 
   if (!match) {
     throw new Error("We could not find your RealData row.");
+  }
+
+  if (session.pwv && session.pwv !== passwordVersion(match.auth.passwordHash)) {
+    const err = new Error("Your password changed. Please sign in again.");
+    err.statusCode = 401;
+    throw err;
   }
 
   const validCurrentPassword = match.auth.passwordHash
@@ -337,7 +344,12 @@ function getDirectorySessionFromRequest(req) {
 function issueClaimToken(personId) {
   const id = String(personId || "").trim();
   if (!id) throw new Error("issueClaimToken requires a personId.");
-  const payload = { personId: id, purpose: "claim", iat: Date.now() };
+  const payload = {
+    personId: id,
+    purpose: "claim",
+    iat: Date.now(),
+    exp: new Date(Date.now() + CLAIM_TTL_MS).toISOString(),
+  };
   const encodedPayload = base64UrlEncode(JSON.stringify(payload));
   return `${encodedPayload}.${getSessionSignature(encodedPayload)}`;
 }
@@ -360,6 +372,8 @@ function issueClaimToken(personId) {
  */
 
 const RESET_TTL_MS = 1000 * 60 * 60 * 24; // 24 hours
+/** Claim links stop working after 30 days, even if the profile is still unclaimed. */
+const CLAIM_TTL_MS = 1000 * 60 * 60 * 24 * 30;
 /** Self-serve sign-in links. An invite lives 14 days, so the 7-day reminder still opens. */
 const SIGNIN_TTL_MS = 1000 * 60 * 60 * 24;
 const SIGNIN_INVITE_TTL_MS = 1000 * 60 * 60 * 24 * 14;
@@ -396,12 +410,14 @@ function issuePasswordResetToken(personId, currentPasswordHash, ttlMs = RESET_TT
  * Verify a claim OR reset token (they share the /claim page and endpoint).
  * Returns the payload; check `payload.purpose` to tell them apart.
  */
-function issueSignInToken(personId, ttlMs = SIGNIN_TTL_MS) {
+function issueSignInToken(personId, ttlMs = SIGNIN_TTL_MS, passwordHash = "") {
   const id = String(personId || "").trim();
   if (!id) throw new Error("issueSignInToken requires a personId.");
   const payload = {
     personId: id,
     purpose: "signin",
+    // Bound to the password at issue time, so a later password change kills the link.
+    pwv: passwordVersion(passwordHash),
     iat: Date.now(),
     exp: new Date(Date.now() + ttlMs).toISOString(),
   };
@@ -443,11 +459,20 @@ function verifyClaimToken(token) {
   if ((!isClaim && !isReset && !isSignIn) || !payload.personId) {
     throw unauthorized("This sign-in link is invalid.");
   }
-  if ((isReset || isSignIn) && (!payload.exp || new Date(payload.exp).getTime() <= Date.now())) {
+  // Claim links issued before expiry existed still carry the time they were
+  // minted. Treat that as the start of the same 30-day window.
+  const expiresAt = payload.exp
+    ? new Date(payload.exp).getTime()
+    : isClaim && Number.isFinite(payload.iat)
+      ? payload.iat + CLAIM_TTL_MS
+      : NaN;
+  if ((isReset || isSignIn || isClaim) && (!Number.isFinite(expiresAt) || expiresAt <= Date.now())) {
     throw unauthorized(
       isSignIn
         ? "This sign-in link has expired. Ask for a fresh one from the atlas."
-        : "This reset link has expired. Ask for a fresh one.",
+        : isClaim
+          ? "This claim link has expired. Ask for a fresh one."
+          : "This reset link has expired. Ask for a fresh one.",
     );
   }
 
@@ -664,6 +689,11 @@ async function peekClaimToken(token) {
     throw err;
   }
   if (payload.purpose === "signin") {
+    if (payload.pwv && payload.pwv !== passwordVersion(match.auth.passwordHash)) {
+      const err = new Error("This sign-in link is no longer valid. Ask for a fresh one.");
+      err.statusCode = 401;
+      throw err;
+    }
     return {
       person: { id: match.person.id, fullName: match.person.fullName },
       alreadyClaimed: false,
@@ -791,6 +821,11 @@ async function redeemSignInLink(token) {
     err.statusCode = 404;
     throw err;
   }
+  if (payload.pwv && payload.pwv !== passwordVersion(match.auth.passwordHash)) {
+    const err = new Error("This sign-in link is no longer valid. Ask for a fresh one.");
+    err.statusCode = 401;
+    throw err;
+  }
 
   const updated = cloneRecord(match);
   const firstClaim = !updated.auth.claimedAt;
@@ -818,11 +853,21 @@ async function redeemSignInLink(token) {
 async function refreshDirectorySession(token) {
   const session = verifyDirectorySessionToken(token);
 
-  const { records } = await loadRealDataRecords();
-  const match = records.find((record) => record.person.id === session.personId);
+  let records = await loadSessionRecords();
+  let match = records.find((record) => record.person.id === session.personId);
+  if (!sessionMatchesRecord(session, match)) {
+    records = await loadSessionRecords({ fresh: true });
+    match = records.find((record) => record.person.id === session.personId);
+  }
   if (!match) {
     const err = new Error("We could not find your RealData row.");
     err.statusCode = 404;
+    throw err;
+  }
+
+  if (session.pwv && session.pwv !== passwordVersion(match.auth.passwordHash)) {
+    const err = new Error("Your password changed. Please sign in again.");
+    err.statusCode = 401;
     throw err;
   }
 
@@ -830,6 +875,49 @@ async function refreshDirectorySession(token) {
     person: match.person,
     auth: issueDirectorySession(match),
   };
+}
+
+/** Roster rows used to confirm a session still matches the current password. */
+async function loadSessionRecords(options = {}) {
+  const { isLocalMockMode, getLocalDatabase, getLocalAuth } = require("./local-storage");
+  if (isLocalMockMode()) {
+    const [db, auth] = await Promise.all([getLocalDatabase(), getLocalAuth()]);
+    return (db.people || []).map((person) => ({
+      person,
+      auth: auth[person.id] || { passwordHash: "" },
+    }));
+  }
+  const { records } = await loadRealDataRecords({ fresh: Boolean(options.fresh) });
+  return records;
+}
+
+function sessionMatchesRecord(session, match) {
+  if (!match) return false;
+  if (!session.pwv) return true;
+  return session.pwv === passwordVersion(match.auth?.passwordHash);
+}
+
+/**
+ * Session check for routes that return or change member data.
+ * A password change invalidates tokens minted after this change.
+ * Tokens issued before password versions existed stay valid until refresh
+ * reissues them, so a deploy does not sign current members out.
+ * If the cached roster disagrees, the sheet is read once more before refusing.
+ */
+async function requireLiveDirectorySession(req) {
+  const session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+  let records = await loadSessionRecords();
+  let match = records.find((record) => record.person.id === session.personId);
+  if (!sessionMatchesRecord(session, match)) {
+    records = await loadSessionRecords({ fresh: true });
+    match = records.find((record) => record.person.id === session.personId);
+  }
+  if (!sessionMatchesRecord(session, match)) {
+    const err = new Error("Please sign in again.");
+    err.statusCode = 401;
+    throw err;
+  }
+  return session;
 }
 
 module.exports = {
@@ -841,6 +929,7 @@ module.exports = {
   getDirectorySessionFromRequest,
   issueDirectorySession,
   verifyDirectorySessionToken,
+  requireLiveDirectorySession,
   readDirectoryTokenFromRequest,
   hashPassword,
   verifyPasswordHash,

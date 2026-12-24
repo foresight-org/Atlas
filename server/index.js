@@ -22,9 +22,8 @@ const {
   authenticateDirectoryLogin,
   changeDirectoryPassword,
   refreshDirectorySession,
-  getDirectorySessionFromRequest,
   readDirectoryTokenFromRequest,
-  verifyDirectorySessionToken,
+  requireLiveDirectorySession,
   peekClaimToken,
   claimDirectoryProfile,
   personFromRegisterInvite,
@@ -78,7 +77,7 @@ app.get("/api/database", async (req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
   let session;
   try {
-    session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+    session = await requireLiveDirectorySession(req);
   } catch {
     return res.status(401).json({ error: "Sign in to view the directory." });
   }
@@ -97,7 +96,7 @@ app.get("/api/database", async (req, res) => {
     const msg = error?.message || "Failed to read database from sheet.";
     const hint =
       msg.includes("credentials") || msg.includes("configured")
-        ? " Set GOOGLE_SHEETS_API_KEY (or GOOGLE_SERVICE_ACCOUNT_KEY) and SPREADSHEET_ID in .env.local. Share the sheet with 'Anyone with the link can view' for API key. See docs/SHEETS_SYNC.md."
+        ? " Set GOOGLE_SHEETS_API_KEY (or GOOGLE_SERVICE_ACCOUNT_KEY) and SPREADSHEET_ID in .env.local. Keep the sheet private and share it with the service account. See docs/SHEETS_SYNC.md."
         : "";
     res.status(503).json({ error: msg + hint });
   }
@@ -363,7 +362,7 @@ app.post("/api/member-access-request", async (req, res) => {
  */
 app.post("/api/profile", async (req, res) => {
   try {
-    const session = getDirectorySessionFromRequest(req);
+    const session = await requireLiveDirectorySession(req);
     const result = await saveProfile(req.body?.person, session);
     res.json(result);
   } catch (error) {

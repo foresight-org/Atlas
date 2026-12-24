@@ -22,8 +22,8 @@ const { execSync } = require("child_process");
 const { loadRealDataRecords } = require("../server/realdata-store");
 const { saveProfile } = require("../server/profile-store");
 
-const DB_PATH = path.join(__dirname, "../public/data/database.json");
-const BACKUP_PATH = path.join(__dirname, "../public/data/database.json.bak");
+const DB_PATH = path.join(__dirname, "../mock/database.local.json");
+const BACKUP_PATH = path.join(__dirname, "../mock/database.local.json.bak");
 
 function hasServiceAccount() {
   return !!(process.env.GOOGLE_SERVICE_ACCOUNT_KEY || process.env.GOOGLE_APPLICATION_CREDENTIALS);

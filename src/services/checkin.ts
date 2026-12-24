@@ -16,6 +16,7 @@
 import type { CheckIn, CheckInType, NodeSlug, DayCheckInSummary } from "../types/events";
 
 import { getApiBase } from "./api-base";
+import { getIdentity } from "./identity";
 import { publishDataChanged } from "./sync";
 
 const STORAGE_KEY = "foresightatlas_checkins";
@@ -26,6 +27,8 @@ function writeHeaders(): HeadersInit {
   if (typeof token === "string" && token.length > 0) {
     h["X-Foresight-Write-Secret"] = token;
   }
+  const session = getIdentity()?.token;
+  if (session) h.Authorization = `Bearer ${session}`;
   return h;
 }
 
@@ -120,7 +123,7 @@ export async function fetchCheckInsFromAPI(
 ): Promise<CheckIn[] | null> {
   try {
     const params = new URLSearchParams({ nodeSlug, startDate, endDate });
-    const res = await fetch(`${getApiBase()}/checkins?${params}`);
+    const res = await fetch(`${getApiBase()}/checkins?${params}`, { headers: writeHeaders() });
     if (!res.ok) {
       console.warn(
         `[checkins] GET /api/checkins returned ${res.status}; using local cache only.`,

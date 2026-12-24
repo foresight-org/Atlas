@@ -325,7 +325,11 @@ async function sendSignInLink(email, link, fullName, idempotencyKey) {
 
 async function sendAccessMagicLink(email, link, kind, fullName) {
   if (!mailConfigured()) {
-    console.info(`[auth] magic link (${kind}) for ${email}: ${link}`);
+    if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
+      console.error(`[auth] mail is not configured; a ${kind} link was not sent`);
+    } else {
+      console.info(`[auth] magic link (${kind}) for ${email}: ${link}`);
+    }
     return { sent: false, reason: "no_smtp" };
   }
   const { subject, text, html } = renderAccessEmail(kind, link, fullName);
@@ -337,7 +341,11 @@ async function sendAccessMagicLink(email, link, kind, fullName) {
     idempotencyKey: `atlas-${kind}-${email}-${Date.now()}`,
   });
   if (!result.sent) {
-    console.info(`[auth] magic link (${kind}) for ${email} (send failed): ${link}`);
+    if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
+      console.error(`[auth] a ${kind} email was not sent`);
+    } else {
+      console.info(`[auth] magic link (${kind}) for ${email} (send failed): ${link}`);
+    }
   }
   return result;
 }

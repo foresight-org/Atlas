@@ -210,7 +210,10 @@ async function main() {
 
     const session = issueDirectorySession({
       person: { id: "mock-person-alice", fullName: "Alice Example" },
-      auth: { mustChangePassword: false },
+      auth: {
+        passwordHash: auth["mock-person-alice"].passwordHash,
+        mustChangePassword: false,
+      },
     });
 
     const directoryAsConnector = await req(base, "POST", "/api/assistant/mcp", {
@@ -362,9 +365,13 @@ async function main() {
     });
     assert(assistantApply.status === 401, "an assistant token must not save the profile");
 
+    const bobAuth = JSON.parse(fs.readFileSync(AUTH_FILE, "utf8"));
     const bobSession = issueDirectorySession({
       person: { id: "mock-person-bob", fullName: "Bob Example" },
-      auth: { mustChangePassword: false },
+      auth: {
+        passwordHash: bobAuth["mock-person-bob"]?.passwordHash || "",
+        mustChangePassword: false,
+      },
     });
     const bobApply = await req(base, "POST", "/api/assistant/profile-proposal", {
       token: bobSession.token,
@@ -446,7 +453,10 @@ async function main() {
     fs.writeFileSync(AUTH_FILE, `${JSON.stringify(auth, null, 2)}\n`);
     const bob = issueDirectorySession({
       person: { id: "mock-person-bob", fullName: "Bob Example" },
-      auth: { mustChangePassword: false },
+      auth: {
+        passwordHash: auth["mock-person-bob"].passwordHash || "",
+        mustChangePassword: false,
+      },
     });
     const bobConsent = await req(base, "POST", "/api/assistant/consent", {
       token: bob.token,

@@ -23,6 +23,7 @@
 import { RSVPRecord, RSVPStatus, RSVPSummary } from "../types/events";
 
 import { getApiBase } from "./api-base";
+import { getIdentity } from "./identity";
 import { publishDataChanged, reportSyncError } from "./sync";
 
 const STORAGE_KEY = "foresightatlas_rsvps";
@@ -38,6 +39,8 @@ function writeHeaders(): HeadersInit {
   if (typeof token === "string" && token.length > 0) {
     h["X-Foresight-Write-Secret"] = token;
   }
+  const session = getIdentity()?.token;
+  if (session) h.Authorization = `Bearer ${session}`;
   return h;
 }
 
@@ -67,7 +70,7 @@ function saveLocal(store: Store): void {
  */
 export async function fetchRSVPsFromAPI(): Promise<RSVPRecord[] | null> {
   try {
-    const res = await fetch(`${getApiBase()}/rsvps`);
+    const res = await fetch(`${getApiBase()}/rsvps`, { headers: writeHeaders() });
     if (!res.ok) {
       reportSyncError({
         scope: "rsvps",

@@ -12,6 +12,8 @@
 require("dotenv").config({ path: ".env.local", quiet: true });
 require("dotenv").config({ quiet: true });
 
+const fs = require("fs");
+const path = require("path");
 const { getSpreadsheetId } = require("./sheet-schema");
 const {
   loadRealDataRecords,
@@ -27,103 +29,28 @@ const DELAY_MS = 1100;
 /** Pause between sheet writes to stay under Google Sheets write quota (~60/min). */
 const WRITE_DELAY_MS = 1200;
 
-/** Rows to delete — junk or confirmed duplicates not on the fellows roster. */
-const DELETE_NAMES = [
-  "Akash Band.", // Abbreviated duplicate; Akash Patel (2023) is on roster.
-];
+const LOCAL_CLEANUP = path.resolve(__dirname, "data/cleanup-data.local.json");
 
-/** Cohort year fixes (People tab / manual verification). */
-const YEAR_FIXES = {
-  [normalizeName('Ivan Seah')]: 2020,
-  [normalizeName("Ye He")]: 2020,
-  [normalizeName("Yelena Budovskaya")]: 2020,
-};
+function loadCleanupLists() {
+  if (!fs.existsSync(LOCAL_CLEANUP)) {
+    throw new Error(
+      "Place the one-off cleanup lists at scripts/data/cleanup-data.local.json. That file stays local.",
+    );
+  }
+  const parsed = JSON.parse(fs.readFileSync(LOCAL_CLEANUP, "utf8"));
+  return {
+    deleteNames: parsed.deleteNames || [],
+    yearFixes: Object.fromEntries(
+      Object.entries(parsed.yearFixes || {}).map(([name, year]) => [normalizeName(name), year]),
+    ),
+    locationOverrides: Object.fromEntries(
+      Object.entries(parsed.locationOverrides || {}).map(([name, place]) => [normalizeName(name), place]),
+    ),
+    markAlumniNames: (parsed.markAlumniNames || []).map(normalizeName),
+  };
+}
 
-/**
- * Manual city/country overrides for rows where automated parsing isn't safe.
- * Keys are normalized full names.
- */
-const LOCATION_OVERRIDES = {
-  [normalizeName("AE Studios")]: { city: "London", country: "United Kingdom" },
-  [normalizeName("OpenMined (Lacey Strahm)")]: {
-    city: "London",
-    country: "United Kingdom",
-  },
-  [normalizeName("Esben Kran (Ashgro, Inc) (Apart)")]: {
-    city: "Copenhagen",
-    country: "Denmark",
-  },
-  [normalizeName("Sehr Zeb")]: { city: "London", country: "United Kingdom" },
-  [normalizeName("Toby David Pilditch")]: {
-    city: "London",
-    country: "United Kingdom",
-  },
-  [normalizeName("Chiara Herzog")]: { city: "Glasgow", country: "United Kingdom" },
-  [normalizeName("Bradley Love")]: { city: "London", country: "United Kingdom" },
-  [normalizeName("Christopher Lakin")]: {
-    city: "San Francisco",
-    country: "United States",
-  },
-  [normalizeName("Claire Wang")]: {
-    city: "Boston",
-    country: "United States",
-  },
-  [normalizeName("Dawn Song")]: { city: "Boston", country: "United States" },
-  [normalizeName("Harriet Farlow")]: {
-    city: "Canberra",
-    country: "Australia",
-  },
-  [normalizeName("Jamie Joyce")]: { city: "Berkeley", country: "United States" },
-  [normalizeName("Janika Schmitt")]: { city: "Berlin", country: "Germany" },
-  [normalizeName("Jasper Götting")]: { city: "Zürich", country: "Switzerland" },
-  [normalizeName("Jonas Emanuel Müller")]: {
-    city: "Zürich",
-    country: "Switzerland",
-  },
-  [normalizeName("Konrad Kording")]: {
-    city: "Philadelphia",
-    country: "United States",
-  },
-  [normalizeName("Logan Thrasher Collins")]: {
-    city: "St. Louis",
-    country: "United States",
-  },
-  [normalizeName("Maxx Yung")]: { city: "New York", country: "United States" },
-  [normalizeName("Moritz von Knebel")]: {
-    city: "Berkeley",
-    country: "United States",
-  },
-  [normalizeName("PK Douglas")]: {
-    city: "Los Angeles",
-    country: "United States",
-  },
-  [normalizeName("Tom Burns")]: { city: "Melbourne", country: "Australia" },
-  [normalizeName("Zan Huang")]: { city: "Ann Arbor", country: "United States" },
-  [normalizeName("Zhonghao He; Tianyi (Alex) Qiu")]: {
-    city: "Cambridge",
-    country: "United Kingdom",
-  },
-  [normalizeName("Zihao Ou")]: { city: "Dallas", country: "United States" },
-};
-
-/** Mark historical fellows not on the current roster as alumni. */
-const MARK_ALUMNI_NAMES = [
-  "Alevtina Evgrafova",
-  "Alexander Briand",
-  "Christopher Wilmer",
-  'Dr Huanyu "Larry" Cheng',
-  "Dr Yuxuan Lu",
-  "Dr. Mariam Elgabry",
-  "Eva-Maria Strauch",
-  "Kelvin Yu",
-  "Kevin Lalli",
-  "Melissa Dumartin",
-  "Nell Watson",
-  "Patrick Mellor",
-  "Tony Lai",
-  "William E Halal",
-  "Ying Tong",
-].map(normalizeName);
+const { deleteNames: DELETE_NAMES, yearFixes: YEAR_FIXES, locationOverrides: LOCATION_OVERRIDES, markAlumniNames: MARK_ALUMNI_NAMES } = loadCleanupLists();
 
 function isPlaceholderLocation(value) {
   const s = String(value || "")

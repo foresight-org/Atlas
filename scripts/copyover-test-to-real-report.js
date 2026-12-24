@@ -207,7 +207,7 @@ async function main() {
 
   if (matchedPairs.length === 0) {
     lines.push(
-      "**No name matches** between the two tabs. The People tab likely contains mock names (e.g. Dr. Sarah Chen) and Real Data contains real names (e.g. Roman Bauer), so there is nothing to copy over by name matching.",
+      "**No name matches** between the two tabs. The People tab likely contains mock names (e.g. Dr. Sarah Chen) and Real Data contains different names (e.g. Alex Example), so there is nothing to copy over by name matching.",
       "",
       "If you have another way to link rows (e.g. a shared ID column you can populate in Real Data from People), re-run with that logic.",
       ""

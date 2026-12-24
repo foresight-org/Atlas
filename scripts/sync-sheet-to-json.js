@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * Sync Google Sheet → public/data/database.json
+ * Sync Google Sheet → mock/database.local.json
  *
- * Fetches all tabs from the Foresight Map spreadsheet and writes the same
- * structure the app expects. Use before build so the deployed site uses sheet data.
+ * Fetches all tabs from the Foresight Map spreadsheet and writes a local
+ * copy for scripts. The deployed site reads the sheet through the API and
+ * must not publish this file.
  *
- * Requires: Sheet shared "Anyone with the link can view" (for API key auth).
+ * Keep the sheet private. Share it with the service account, not with the public.
  * Env: SPREADSHEET_ID, GOOGLE_SHEETS_API_KEY (or GOOGLE_API_KEY)
  *
  *   SPREADSHEET_ID=your-spreadsheet-id \
@@ -303,7 +304,7 @@ async function fetchSheetRange(sheets, sheetName, range) {
 async function main() {
   if (!API_KEY) {
     console.log(
-      "GOOGLE_SHEETS_API_KEY (or GOOGLE_API_KEY) not set — skipping sync; using existing public/data/database.json."
+      "GOOGLE_SHEETS_API_KEY (or GOOGLE_API_KEY) not set — skipping sync; using existing mock/database.local.json."
     );
     return;
   }
@@ -335,7 +336,7 @@ async function main() {
   if (realDataTabUsed) {
     console.log(`Using '${realDataTabUsed}' for people (${realDataRows.length - 1} rows).`);
   } else {
-    console.log("RealData tab not found or empty; keeping existing public/data/database.json.");
+    console.log("RealData tab not found or empty; keeping existing mock/database.local.json.");
     return;
   }
 
@@ -361,12 +362,12 @@ async function main() {
 
   if (people.length === 0) {
     console.log(
-      "RealData has no people; keeping existing public/data/database.json."
+      "RealData has no people; keeping existing mock/database.local.json."
     );
     return;
   }
 
-  const outPath = path.join(__dirname, "../public/data/database.json");
+  const outPath = path.join(__dirname, "../mock/database.local.json");
   await fs.mkdir(path.dirname(outPath), { recursive: true });
   await fs.writeFile(outPath, JSON.stringify(database, null, 2), "utf8");
 
@@ -377,5 +378,5 @@ async function main() {
 
 main().catch((err) => {
   console.error("Sync failed (will use existing database.json):", err.message);
-  process.exit(0); // Don't fail build — fall back to committed JSON
+  process.exit(0); // Don't fail a local sync; the site does not publish this file
 });

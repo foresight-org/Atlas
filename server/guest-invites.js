@@ -34,8 +34,8 @@ function dayStamp() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function signInUrl(origin, personId) {
-  const token = issueSignInToken(personId, SIGNIN_INVITE_TTL_MS);
+function signInUrl(origin, personId, passwordHash) {
+  const token = issueSignInToken(personId, SIGNIN_INVITE_TTL_MS, passwordHash);
   return `${origin}/claim?token=${encodeURIComponent(token)}`;
 }
 
@@ -134,7 +134,7 @@ async function resolveNameTaken(guest, record, action, loaded, records, origin, 
     addOtherEmail(updated.person, guest.email);
     await upsertRealDataRecord(loaded.sheets, loaded.sheetName, updated);
     record.person.otherEmails = updated.person.otherEmails;
-    const link = signInUrl(origin, record.person.id);
+    const link = signInUrl(origin, record.person.id, record.auth?.passwordHash);
     const sent = await sendMail({
       to: guest.email,
       ...renderInvite(guest, link, eventName),
@@ -145,7 +145,7 @@ async function resolveNameTaken(guest, record, action, loaded, records, origin, 
   }
   const existing = accountEmails(record.person)[0];
   if (!existing) return { status: "no_email" };
-  const link = signInUrl(origin, record.person.id);
+  const link = signInUrl(origin, record.person.id, record.auth?.passwordHash);
   const sent = await sendMail({
     to: existing,
     ...renderExistingSignIn(record.person.fullName, link),
@@ -260,7 +260,11 @@ async function runGuestInvites(input) {
       }
     }
 
-    const link = signInUrl(input.origin, personId);
+    const passwordHash =
+      row.record?.auth?.passwordHash ||
+      records.find((entry) => entry.person?.id === personId)?.auth?.passwordHash ||
+      "";
+    const link = signInUrl(input.origin, personId, passwordHash);
     const key = emailKey(guest.email);
     const day = dayStamp();
     const invite = renderInvite(guest, link, input.eventName);

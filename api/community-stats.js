@@ -13,10 +13,7 @@ if (credPath && !fs.existsSync(path.resolve(credPath))) {
 }
 
 const { loadCommunityStatsFromSheet } = require("../server/community-stats");
-const {
-  verifyDirectorySessionToken,
-  readDirectoryTokenFromRequest,
-} = require("../server/directory-auth");
+const { requireLiveDirectorySession } = require("../server/directory-auth");
 const { loadRealDataRecords } = require("../server/realdata-store");
 const { parseRoleTypes } = require("../server/role-types");
 
@@ -35,9 +32,13 @@ function personHasTeamRole(person) {
 }
 
 async function requireForesightTeam(req) {
-  const session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
-  const { records } = await loadRealDataRecords();
-  const match = records.find((r) => r.person?.id === session.personId);
+  const session = await requireLiveDirectorySession(req);
+  let { records } = await loadRealDataRecords();
+  let match = records.find((r) => r.person?.id === session.personId);
+  if (!personHasTeamRole(match?.person)) {
+    ({ records } = await loadRealDataRecords({ fresh: true }));
+    match = records.find((r) => r.person?.id === session.personId);
+  }
   if (!personHasTeamRole(match?.person)) {
     const err = new Error("Foresight Team only.");
     err.statusCode = 403;

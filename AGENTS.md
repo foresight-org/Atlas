@@ -41,8 +41,8 @@
 - **Google Sheets.** Source of truth for people and directory auth. See `docs/SHEETS_SYNC.md`.
   - **Runtime:** GET `/api/database` and directory login read from the sheet. No static database.json.
   - **Events:** Programming events (including Berlin coworking Thursdays) live on the **Events** tab. Edit events directly in the sheet; no scripts needed. See `docs/LUMA_INTEGRATION.md`.
-  - `pnpm sync:sheet` — Sheet → `public/data/database.json` (optional backup/export; needs `GOOGLE_SHEETS_API_KEY`).
-  - `pnpm migrate:sheet` — `database.json` → Sheet (one-time populate; needs `GOOGLE_SERVICE_ACCOUNT_KEY` or `GOOGLE_APPLICATION_CREDENTIALS`).
+  - `pnpm sync:sheet` — Sheet → `mock/database.local.json` (local script copy; needs `GOOGLE_SHEETS_API_KEY`). Do not publish that file.
+  - `pnpm migrate:sheet` — `mock/database.local.json` → Sheet (one-time populate; needs `GOOGLE_SERVICE_ACCOUNT_KEY` or `GOOGLE_APPLICATION_CREDENTIALS`).
 - **Deploy.** **Vercel** is the primary deploy target (push to `main` → Vercel builds and deploys). Ensure sheet credentials are set in Vercel env so the serverless API can read the sheet.
 
 ### Open-source contributors (humans)

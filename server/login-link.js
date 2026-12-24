@@ -76,7 +76,7 @@ async function requestLoginLink(req, body) {
     const matches = findRecordsByEmail(records, email);
     if (matches.length === 1 && mailConfigured()) {
       const person = matches[0].person;
-      const token = issueSignInToken(person.id);
+      const token = issueSignInToken(person.id, undefined, matches[0].auth?.passwordHash);
       const link = `${publicOrigin(req)}/claim?token=${encodeURIComponent(token)}`;
       const bucket = Math.floor(Date.now() / 120000);
       await sendSignInLink(email, link, person.fullName, `atlas-signin/${emailKey(email)}/${bucket}`);

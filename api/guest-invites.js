@@ -7,10 +7,7 @@
  * dryRun previews the list and writes nothing.
  */
 
-const {
-  verifyDirectorySessionToken,
-  readDirectoryTokenFromRequest,
-} = require("../server/directory-auth");
+const { requireLiveDirectorySession } = require("../server/directory-auth");
 const { loadRealDataRecords } = require("../server/realdata-store");
 const { isForesightTeamPerson } = require("../server/role-types");
 const { runGuestInvites } = require("../server/guest-invites");
@@ -29,9 +26,13 @@ function publicOrigin(req) {
 }
 
 async function requireTeam(req) {
-  const session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
-  const { records } = await loadRealDataRecords();
-  const match = records.find((record) => record.person?.id === session.personId);
+  const session = await requireLiveDirectorySession(req);
+  let { records } = await loadRealDataRecords();
+  let match = records.find((record) => record.person?.id === session.personId);
+  if (!isForesightTeamPerson(match?.person)) {
+    ({ records } = await loadRealDataRecords({ fresh: true }));
+    match = records.find((record) => record.person?.id === session.personId);
+  }
   if (!isForesightTeamPerson(match?.person)) {
     const err = new Error("Foresight Team only.");
     err.statusCode = 403;

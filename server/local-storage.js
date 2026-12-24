@@ -523,7 +523,7 @@ async function authenticateLocalMember(identifier, password) {
   const { person, hasHash } = verified[0];
   const session = issueDirectorySession({
     person,
-    auth: { mustChangePassword: !hasHash },
+    auth: { passwordHash: auth[person.id]?.passwordHash || "", mustChangePassword: !hasHash },
   });
   return { person, auth: session };
 }
@@ -543,9 +543,14 @@ async function refreshLocalMemberSession(session) {
     throw err;
   }
   const entry = auth[person.id] || {};
+  if (session.pwv && session.pwv !== passwordVersion(entry.passwordHash)) {
+    const err = new Error("Your password changed. Please sign in again.");
+    err.statusCode = 401;
+    throw err;
+  }
   const fresh = issueDirectorySession({
     person,
-    auth: { mustChangePassword: Boolean(entry.mustChangePassword) },
+    auth: { passwordHash: entry.passwordHash || "", mustChangePassword: Boolean(entry.mustChangePassword) },
   });
   return { person, auth: fresh };
 }
@@ -644,7 +649,10 @@ async function claimLocalProfile(token, newPassword, options = {}) {
   await saveLocalAuth(auth);
   return {
     person,
-    auth: issueDirectorySession({ person, auth: { mustChangePassword: false } }),
+    auth: issueDirectorySession({
+      person,
+      auth: { passwordHash: auth[person.id].passwordHash, mustChangePassword: false },
+    }),
   };
 }
 
@@ -655,6 +663,11 @@ async function changeLocalMemberPassword(session, currentPassword, newPassword) 
   if (!person) throw new Error("We could not find your local profile.");
 
   const entry = auth[person.id] || {};
+  if (session.pwv && session.pwv !== passwordVersion(entry.passwordHash)) {
+    const err = new Error("Your password changed. Please sign in again.");
+    err.statusCode = 401;
+    throw err;
+  }
   const hasHash = Boolean(entry.passwordHash);
   const current = String(currentPassword || "");
   const validCurrent = hasHash
@@ -677,7 +690,7 @@ async function changeLocalMemberPassword(session, currentPassword, newPassword) 
     person,
     auth: issueDirectorySession({
       person,
-      auth: { mustChangePassword: false },
+      auth: { passwordHash: auth[person.id].passwordHash, mustChangePassword: false },
     }),
   };
 }
@@ -747,7 +760,7 @@ async function createLocalProfile(personInput, password, options = {}) {
     person,
     auth: issueDirectorySession({
       person,
-      auth: { mustChangePassword: false },
+      auth: { passwordHash: auth[person.id].passwordHash, mustChangePassword: false },
     }),
     sheet: {
       attempted: true,
@@ -793,7 +806,10 @@ async function saveLocalProfile(personInput, session) {
     person,
     auth: issueDirectorySession({
       person,
-      auth: { mustChangePassword: Boolean(auth[id]?.mustChangePassword) },
+      auth: {
+        passwordHash: auth[id]?.passwordHash || "",
+        mustChangePassword: Boolean(auth[id]?.mustChangePassword),
+      },
     }),
     sheet: {
       attempted: true,
@@ -891,7 +907,7 @@ async function claimLocalProfileWithInvite(inviteToken, fullName, email, passwor
     person,
     auth: issueDirectorySession({
       person,
-      auth: { mustChangePassword: false },
+      auth: { passwordHash: auth[person.id].passwordHash, mustChangePassword: false },
     }),
   };
 }
@@ -1147,22 +1163,22 @@ function getMockLumaGuests(lumaEventId) {
   const fixtures = {
     "mock-luma-berlin-1": [
       {
-        user_email: "bradley@foresight.org",
-        user_name: "Bradley Clark Royes",
+        user_email: "casey@example.org",
+        user_name: "Casey Staff",
         registered_at: "2026-05-01T12:00:00.000Z",
       },
     ],
     "mock-luma-berlin-kickoff-2026": [
       {
-        user_email: "bradley@foresight.org",
-        user_name: "Bradley Clark Royes",
+        user_email: "casey@example.org",
+        user_name: "Casey Staff",
         registered_at: "2026-04-01T10:00:00.000Z",
       },
       {
         // Name-only fixture — no roster email on the guest.
-        user_name: "Allison Duettmann",
-        user_first_name: "Allison",
-        user_last_name: "Duettmann",
+        user_name: "Alice Example",
+        user_first_name: "Alice",
+        user_last_name: "Example",
         registered_at: "2026-04-02T10:00:00.000Z",
       },
     ],
@@ -1195,6 +1211,12 @@ async function redeemLocalSignIn(token) {
   }
   const auth = await getLocalAuth();
   const current = auth[person.id] || { passwordHash: "", claimedAt: "" };
+  const { passwordVersion } = require("./directory-auth");
+  if (payload.pwv && payload.pwv !== passwordVersion(current.passwordHash)) {
+    const err = new Error("This sign-in link is no longer valid. Ask for a fresh one.");
+    err.statusCode = 401;
+    throw err;
+  }
   const firstClaim = !current.claimedAt;
   if (firstClaim) {
     auth[person.id] = {
@@ -1209,7 +1231,7 @@ async function redeemLocalSignIn(token) {
     person,
     auth: issueDirectorySession({
       person,
-      auth: { mustChangePassword: false },
+      auth: { passwordHash: current.passwordHash || "", mustChangePassword: false },
     }),
     firstClaim,
   };

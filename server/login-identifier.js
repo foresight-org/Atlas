@@ -55,7 +55,7 @@ function significantTokens(value) {
     .filter((token) => token.length > 1 && !HONORIFICS.has(token));
 }
 
-/** "David A Leigh" and "David Leigh" share this key. Empty when there is no pair. */
+/** "Alex Q Example" and "Alex Example" share this key. Empty when there is no pair. */
 function firstLastKey(value) {
   const tokens = significantTokens(value);
   if (tokens.length < 2) return "";
@@ -64,7 +64,7 @@ function firstLastKey(value) {
 
 /**
  * Keys a person can be addressed by. Includes a parenthetical alternate
- * ("TJ (Tushant Jha)") so either form works.
+ * ("AE (Alex Example)") so either form works.
  */
 function personNameKeys(fullName) {
   const keys = new Set();

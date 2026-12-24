@@ -21,10 +21,7 @@ if (credPath && !fs.existsSync(path.resolve(credPath))) {
 const { atlasScope } = require("../server/atlas-read");
 const { layeredDirectory, requestedDirectoryLayer } = require("../server/directory-layer");
 const { sendCachedDirectory } = require("../server/atlas-response-cache");
-const {
-  verifyDirectorySessionToken,
-  readDirectoryTokenFromRequest,
-} = require("../server/directory-auth");
+const { requireLiveDirectorySession } = require("../server/directory-auth");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", req.headers.origin || "*");
@@ -39,7 +36,7 @@ module.exports = async function handler(req, res) {
   // The atlas is an internal tool: a valid member session is required.
   let session;
   try {
-    session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+    session = await requireLiveDirectorySession(req);
   } catch {
     return res.status(401).json({ error: "Sign in to view the directory." });
   }
@@ -59,7 +56,7 @@ module.exports = async function handler(req, res) {
     const msg = error?.message || "Failed to read database from sheet";
     const hint =
       process.env.NODE_ENV === "development" || process.env.VERCEL
-        ? " Set GOOGLE_SHEETS_API_KEY (or GOOGLE_SERVICE_ACCOUNT_KEY) and SPREADSHEET_ID in env. Share sheet 'Anyone with the link can view'. See docs/SHEETS_SYNC.md."
+        ? " Set GOOGLE_SHEETS_API_KEY (or GOOGLE_SERVICE_ACCOUNT_KEY) and SPREADSHEET_ID in env. Keep the sheet private and share it with the service account. See docs/SHEETS_SYNC.md."
         : "";
     return res.status(503).json({
       error: msg + hint,

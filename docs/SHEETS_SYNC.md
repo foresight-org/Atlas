@@ -1,6 +1,6 @@
 # Using Google Sheets as the database
 
-The Google Sheet is the **source of truth**. At runtime the app does **not** use a static `database.json`: it always loads data via **GET /api/database**, which reads from the Google Sheet. Deploy can optionally run a sync (sheet → `public/data/database.json`) for backups; the live app uses the API and sheet.
+The Google Sheet is the **source of truth**. At runtime the app does **not** use a static `database.json`: it always loads data via **GET /api/database**, which reads from the Google Sheet. `pnpm sync:sheet` writes a local copy to `mock/database.local.json` for scripts. That file stays off the deployed site.
 
 **Keep the production sheet private.** Share it with your service account as Editor (and trusted humans). Do not publish the spreadsheet URL or ID in issues, PRs, or forks. Set `SPREADSHEET_ID` only via env on your host (Vercel / on-prem).
 
@@ -41,7 +41,7 @@ So you can both **read** from the sheet (sync → JSON → app) and **write** to
 
 ## Why is the sheet still empty?
 
-The **API key** you added only lets the app **read** from the sheet. It does **not** write to it. To fill the sheet with your existing data (227 people, 21 travel windows), you must run the **one-time migration** (see below). That step uses a **Service Account** with write access, not the API key. Until you run `pnpm run migrate:sheet` once, the sheet stays empty and sync will have nothing to pull. Your current `public/data/database.json` is unchanged until you run `sync:sheet` — and if you run sync before migrating, it would overwrite the JSON with empty data, so do the migration first.
+The **API key** you added only lets the app **read** from the sheet. It does **not** write to it. To fill the sheet with your existing data (227 people, 21 travel windows), you must run the **one-time migration** (see below). That step uses a **Service Account** with write access, not the API key. Until you run `pnpm run migrate:sheet` once, the sheet stays empty and sync will have nothing to pull. Your current `mock/database.local.json` is unchanged until you run `sync:sheet` — and if you run sync before migrating, it would overwrite the JSON with empty data, so do the migration first.
 
 ## Sheet structure
 
@@ -75,7 +75,7 @@ Exact column order and names are in `scripts/sheet-schema.js`.
 
 ## One-time: migrate existing data into the sheet
 
-To copy everything from `public/data/database.json` into the Google Sheet:
+To copy everything from `mock/database.local.json` into the Google Sheet:
 
 1. **Google Cloud**: Create a project, enable the **Google Sheets API**, and create a **Service Account**. Download its JSON key.
 2. **Share the sheet**: Open the spreadsheet → Share → add the service account email (e.g. `xxx@project.iam.gserviceaccount.com`) as **Editor**.
@@ -124,7 +124,7 @@ The map needs **lat/lng** for each person with a city. You can fill those in the
      Run the API (`pnpm dev:api` or your deploy) with **GOOGLE_SHEETS_API_KEY** or **GOOGLE_SERVICE_ACCOUNT_KEY** set. The app always reads from the sheet via GET /api/database (no env flag). Every load gets the latest coordinates. No extra step after geocoding.
 
    - **Or: update the static JSON**  
-     If you’re not using the API (e.g. local static file or deploy that doesn’t use the sheet at runtime), run **sync** after geocoding so `public/data/database.json` has the new coordinates, then reload (or redeploy):
+     If you’re not using the API (e.g. local static file or deploy that doesn’t use the sheet at runtime), run **sync** after geocoding so `mock/database.local.json` has the new coordinates, then reload (or redeploy):
 
      ```bash
      pnpm run sync:sheet
@@ -143,7 +143,7 @@ After that, the map should show everyone with a city as soon as the app loads. N
 
 ## Ongoing: sync sheet → app (for builds and local dev)
 
-To pull the latest sheet data into `public/data/database.json`:
+To pull the latest sheet data into `mock/database.local.json`:
 
 1. **Credentials**: Prefer a **service account** with Editor on a private sheet. An API key usually needs the sheet viewable by link — avoid that for production rosters.
 2. **Google Cloud**: Create credentials as in [LOCAL_SETUP.md](LOCAL_SETUP.md).
@@ -157,7 +157,7 @@ To pull the latest sheet data into `public/data/database.json`:
    pnpm run sync:sheet
    ```
 
-   Then build or run the app as usual; it will use the updated `public/data/database.json`.
+   Then build or run the app as usual. The app reads the sheet through the API, not that local file.
 
 If `GOOGLE_SHEETS_API_KEY` is not set, `sync:sheet` does nothing and does not overwrite the existing JSON.
 
@@ -181,7 +181,7 @@ To have each deploy use the latest sheet data:
 1. In the repo: **Settings → Secrets and variables → Actions**:
    - Add secret: `GOOGLE_SHEETS_API_KEY` = your Google API key.
    - Optionally add variable: `SPREADSHEET_ID` (defaults to the Foresight Map sheet ID if unset).
-2. The deploy workflow runs `node scripts/sync-sheet-to-json.js` before `pnpm run build`. If the secret is set, the built site uses data from the sheet; if not, it uses the committed `public/data/database.json`.
+2. The deploy workflow runs `node scripts/sync-sheet-to-json.js` before `pnpm run build`. The sync writes `mock/database.local.json` for local scripts. The built site does not publish the roster; signed-in members load it from `GET /api/database`.
 
 ---
 

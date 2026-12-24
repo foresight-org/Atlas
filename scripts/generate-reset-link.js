@@ -13,7 +13,7 @@
  *
  * Usage:
  *   pnpm reset:link -- "Full Name"
- *   node scripts/generate-reset-link.js "Bradley Clark Royes" [--base <url>] [--hours <n>]
+ *   node scripts/generate-reset-link.js "Full Name" [--base <url>] [--hours <n>]
  *
  * Env (from .env.local / .env):
  *   DIRECTORY_SESSION_SECRET (or SESSION_SECRET) — MUST match the deployed server.

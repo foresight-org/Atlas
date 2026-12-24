@@ -165,7 +165,7 @@ async function main() {
   });
   const sheets = google.sheets({ version: "v4", auth });
 
-  const dbPath = path.join(__dirname, "../public/data/database.json");
+  const dbPath = path.join(__dirname, "../mock/database.local.json");
   const raw = await fs.readFile(dbPath, "utf8");
   const database = JSON.parse(raw);
 

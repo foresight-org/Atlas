@@ -366,17 +366,32 @@ async function getSheetsClient({ write = false } = {}) {
   return google.sheets({ version: "v4", auth });
 }
 
-async function fetchSheetRows(sheets, sheetName) {
-  const { cachedSheetRead } = require("./sheet-read-cache");
+async function fetchSheetRows(sheets, sheetName, options = {}) {
+  const {
+    cachedSheetRead,
+    invalidateSheetReadCache,
+    rememberSheetRead,
+    sheetReadGeneration,
+  } = require("./sheet-read-cache");
   const cacheKey = `realdata-rows:${SPREADSHEET_ID}:${sheetName}`;
-  return cachedSheetRead(cacheKey, async () => {
+  const load = async () => {
     const { data } = await sheets.spreadsheets.values.get({
       spreadsheetId: SPREADSHEET_ID,
       range: `'${sheetName}'!A:${PEOPLE_SHEET_WIDTH}`,
       valueRenderOption: "UNFORMATTED_VALUE",
     });
     return data.values || [];
-  });
+  };
+  // A password write lands in another serverless function, so this instance
+  // may still hold the previous hash. Read the sheet again before refusing.
+  if (options.fresh) {
+    invalidateSheetReadCache(cacheKey);
+    const started = sheetReadGeneration(cacheKey);
+    const rows = await load();
+    rememberSheetRead(cacheKey, rows, started);
+    return rows;
+  }
+  return cachedSheetRead(cacheKey, load);
 }
 
 /**
@@ -459,14 +474,16 @@ async function loadRealDataRecords(options = {}) {
 
   for (const tabName of REAL_DATA_TAB_NAMES) {
     try {
-      const rows = await fetchSheetRows(sheets, tabName);
+      const rows = await fetchSheetRows(sheets, tabName, {
+        fresh: Boolean(options.fresh || options.write),
+      });
       if (!rows || rows.length === 0) continue;
 
       let [headerRow = [], ...dataRows] = rows;
       if (options.write) {
         await ensureRealDataHeaders(sheets, tabName, headerRow, dataRows.length);
         if (!realDataHeadersMatch(headerRow)) {
-          const refreshedRows = await fetchSheetRows(sheets, tabName);
+          const refreshedRows = await fetchSheetRows(sheets, tabName, { fresh: true });
           [headerRow = [], ...dataRows] = refreshedRows;
         }
         assertRealDataHeaderOrder(headerRow);
@@ -538,7 +555,7 @@ function cloneRecord(record) {
 
 async function upsertRealDataRecord(sheets, sheetName, record) {
   const { invalidateSheetReadCache } = require("./sheet-read-cache");
-  const rows = await fetchSheetRows(sheets, sheetName);
+  const rows = await fetchSheetRows(sheets, sheetName, { fresh: true });
   if (rows.length === 0) {
     throw new Error("RealData sheet is missing headers.");
   }
@@ -609,7 +626,7 @@ async function writeRealDataBatch(sheets, sheetName, { updates = [], inserts = [
   if (updates.length === 0 && inserts.length === 0) return;
   const { invalidateSheetReadCache } = require("./sheet-read-cache");
   invalidateSheetReadCache(`realdata-rows:${SPREADSHEET_ID}:${sheetName}`);
-  const [headerRow = [], ...dataRows] = await fetchSheetRows(sheets, sheetName);
+  const [headerRow = [], ...dataRows] = await fetchSheetRows(sheets, sheetName, { fresh: true });
   assertRealDataHeaderOrder(headerRow);
 
   const idIndex = PEOPLE_HEADERS.indexOf("id");

@@ -17,7 +17,7 @@ delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
 
 const http = require("http");
 const { issueDirectorySession } = require("../server/directory-auth");
-const { getLocalDatabase } = require("../server/local-storage");
+const { getLocalDatabase, getLocalAuth } = require("../server/local-storage");
 
 async function startMockServer() {
   const app = require("../server/index.mock");
@@ -57,13 +57,20 @@ async function main() {
   const bob = db.people.find((p) => p.id === "mock-person-bob");
   if (!alice || !bob) throw new Error("mock people missing");
 
+  const auth = await getLocalAuth();
   const aliceSession = issueDirectorySession({
     person: alice,
-    auth: { mustChangePassword: false },
+    auth: {
+      passwordHash: auth[alice.id]?.passwordHash || "",
+      mustChangePassword: false,
+    },
   });
   const bobSession = issueDirectorySession({
     person: bob,
-    auth: { mustChangePassword: false },
+    auth: {
+      passwordHash: auth[bob.id]?.passwordHash || "",
+      mustChangePassword: false,
+    },
   });
 
   const { server, base } = await startMockServer();

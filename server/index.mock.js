@@ -44,9 +44,7 @@ const {
   LUMA_FILE,
 } = require("./local-storage");
 const {
-  getDirectorySessionFromRequest,
-  verifyDirectorySessionToken,
-  readDirectoryTokenFromRequest,
+  requireLiveDirectorySession,
   personFromRegisterInvite,
 } = require("./directory-auth");
 const { assertPublicWriteSecret } = require("./public-write-secret");
@@ -122,7 +120,7 @@ app.get("/api/database", async (req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
   let session;
   try {
-    session = verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+    session = await requireLiveDirectorySession(req);
   } catch {
     return res.status(401).json({ error: "Sign in to view the directory." });
   }
@@ -197,7 +195,7 @@ app.post("/api/member-login", async (req, res) => {
 
 app.post("/api/member-password", async (req, res) => {
   try {
-    const session = getDirectorySessionFromRequest(req);
+    const session = await requireLiveDirectorySession(req);
     const result = await changeLocalMemberPassword(
       session,
       req.body?.currentPassword,
@@ -215,7 +213,7 @@ app.post("/api/member-password", async (req, res) => {
 
 app.post("/api/member-refresh", async (req, res) => {
   try {
-    const session = getDirectorySessionFromRequest(req);
+    const session = await requireLiveDirectorySession(req);
     const result = await refreshLocalMemberSession(session);
     res.json(result);
   } catch (error) {
@@ -368,7 +366,7 @@ app.post("/api/member-access-request", async (req, res) => {
 
 app.post("/api/profile", async (req, res) => {
   try {
-    const session = getDirectorySessionFromRequest(req);
+    const session = await requireLiveDirectorySession(req);
     const result = await saveLocalProfile(req.body?.person, session);
     res.json(result);
   } catch (error) {
@@ -381,7 +379,12 @@ app.post("/api/profile", async (req, res) => {
   }
 });
 
-app.get("/api/rsvps", async (_req, res) => {
+app.get("/api/rsvps", async (req, res) => {
+  try {
+    await requireLiveDirectorySession(req);
+  } catch {
+    return res.status(401).json({ error: "Sign in to view RSVPs." });
+  }
   try {
     const rsvps = normalizeBerlinSecureWorkshopRsvps(await listLocalRsvps());
     return res.json(await enrichRsvpsForApi(rsvps));
@@ -393,6 +396,16 @@ app.get("/api/rsvps", async (_req, res) => {
 });
 
 app.post("/api/rsvps", async (req, res) => {
+  let session;
+  try {
+    session = await requireLiveDirectorySession(req);
+  } catch {
+    return res.status(401).json({ error: "Sign in to save an RSVP." });
+  }
+  if (req.body && typeof req.body === "object") {
+    req.body.personId = session.personId;
+    req.body.fullName = session.fullName;
+  }
   if (!assertPublicWriteSecret(req, res)) return;
   try {
     const row = await appendLocalRsvp(req.body || {});
@@ -405,6 +418,11 @@ app.post("/api/rsvps", async (req, res) => {
 });
 
 app.get("/api/checkins", async (req, res) => {
+  try {
+    await requireLiveDirectorySession(req);
+  } catch {
+    return res.status(401).json({ error: "Sign in to view check-ins." });
+  }
   try {
     const rows = await listLocalCheckins({
       nodeSlug: req.query?.nodeSlug,
@@ -420,6 +438,16 @@ app.get("/api/checkins", async (req, res) => {
 });
 
 app.post("/api/checkins", async (req, res) => {
+  let session;
+  try {
+    session = await requireLiveDirectorySession(req);
+  } catch {
+    return res.status(401).json({ error: "Sign in to check in." });
+  }
+  if (req.body && typeof req.body === "object") {
+    req.body.personId = session.personId;
+    req.body.fullName = session.fullName;
+  }
   if (!assertPublicWriteSecret(req, res)) return;
   try {
     const row = await appendLocalCheckin(req.body || {});

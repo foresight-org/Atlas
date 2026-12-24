@@ -2,10 +2,9 @@
 /**
  * Point Atlas profiles at confirmed foresight.org/people pages.
  *
- * Abigail Olvera is the model: profileUrl is
- * https://foresight.org/people/abigail-olvera/ and the profile shows a
- * Profile button. This script does the same for anyone else whose name
- * matches a live people-page, after the page title confirms the person.
+ * A confirmed profile URL is https://foresight.org/people/{slug}/ and the
+ * profile shows a Profile button. This script does the same for anyone else
+ * whose name matches a live people-page, after the page title confirms the person.
  *
  * Existing personal websites are left alone. An empty profile URL, or the
  * generic https://foresight.org/about/ placeholder used for team, is filled.
@@ -17,6 +16,7 @@
 
 "use strict";
 
+const fs = require("fs");
 const path = require("path");
 try {
   require("dotenv").config({ path: path.resolve(process.cwd(), ".env.local") });
@@ -36,23 +36,17 @@ const SITEMAPS = [
 const UA = "ForesightAtlas-Sync/1.0 (profile-urls)";
 const ABOUT_URL = "https://foresight.org/about/";
 
-/** Team we always report, even when a page cannot be confirmed. */
-const TEAM_NAMES = [
-  "Allison Duettmann",
-  "Karolina Eklöw",
-  "Boston Nyer",
-  "Beatrice Erkers",
-  "Lydia La Roux",
-  "Amber Duettmann",
-  "Lisa Stenvinkel",
-  "Madeleine Parker",
-  "Bradley Clark Royes",
-  "Rachel Farley",
-  "Martina Pepiciello",
-  "Tara Padovan-Hickman",
-  "Kristy Hilands",
-  "Sherry Hull",
-];
+const TEAM_PATH = path.resolve(__dirname, "data/foresight-team.local.json");
+
+/** Optional local team list. Missing file means the script reports no team gaps. */
+function loadTeamNames() {
+  if (!fs.existsSync(TEAM_PATH)) return [];
+  const parsed = JSON.parse(fs.readFileSync(TEAM_PATH, "utf8"));
+  if (!Array.isArray(parsed)) return [];
+  return parsed.map((member) => String(member.fullName || "").trim()).filter(Boolean);
+}
+
+const TEAM_NAMES = loadTeamNames();
 
 function columnLetter(index) {
   let n = index + 1;

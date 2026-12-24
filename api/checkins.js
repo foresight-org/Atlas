@@ -19,6 +19,7 @@ if (credPath && !fs.existsSync(path.resolve(credPath))) {
 const { google } = require("googleapis");
 const { getSpreadsheetId } = require("../scripts/sheet-schema.js");
 const { assertPublicWriteSecret } = require("../server/public-write-secret.js");
+const { requireLiveDirectorySession } = require("../server/directory-auth");
 const { literalRow } = require("../server/sheet-cells");
 
 const SPREADSHEET_ID = getSpreadsheetId();
@@ -150,6 +151,11 @@ module.exports = async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(204).end();
 
   if (req.method === "GET") {
+    try {
+      await requireLiveDirectorySession(req);
+    } catch (e) {
+      return res.status(e.statusCode || 401).json({ error: "Sign in to view check-ins." });
+    }
     const { nodeSlug, startDate, endDate } = req.query || {};
 
     /*
@@ -198,7 +204,17 @@ module.exports = async function handler(req, res) {
   }
 
   if (req.method === "POST") {
+    let session;
+    try {
+      session = await requireLiveDirectorySession(req);
+    } catch (e) {
+      return res.status(e.statusCode || 401).json({ error: "Sign in to check in." });
+    }
     if (!assertPublicWriteSecret(req, res)) return;
+    if (req.body && typeof req.body === "object") {
+      req.body.personId = session.personId;
+      req.body.fullName = session.fullName;
+    }
     const sheets = await getSheetsClientForWrite();
     if (!sheets)
       return res.status(503).json({

@@ -327,7 +327,7 @@ export default function App() {
         // Treat an auth rejection as a signal to stop pretending we're signed in.
         // Transport errors are silently ignored — the next tick will try again.
         const message = error instanceof Error ? error.message : "";
-        if (/session/i.test(message) || /expired/i.test(message) || /401/.test(message)) {
+        if (/session|expired|password changed|401/i.test(message)) {
           clearIdentity();
           if (!cancelled) {
             setIdentityState(null);

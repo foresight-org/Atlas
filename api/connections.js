@@ -10,17 +10,14 @@
 
 "use strict";
 
-const {
-  readDirectoryTokenFromRequest,
-  verifyDirectorySessionToken,
-} = require("../server/directory-auth");
+const { requireLiveDirectorySession } = require("../server/directory-auth");
 const {
   listOwnerConnectionIds,
   setConnection,
 } = require("../server/connections-store");
 
 function requireSession(req) {
-  return verifyDirectorySessionToken(readDirectoryTokenFromRequest(req));
+  return requireLiveDirectorySession(req);
 }
 
 function sendError(res, error, fallback) {
@@ -44,7 +41,7 @@ module.exports = async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(204).end();
 
   try {
-    const session = requireSession(req);
+    const session = await requireSession(req);
     const ownerPersonId = String(session.personId || "").trim();
     if (!ownerPersonId) {
       return res.status(401).json({ error: "Sign in to manage connections." });
