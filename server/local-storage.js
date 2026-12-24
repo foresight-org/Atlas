@@ -576,6 +576,13 @@ async function peekLocalClaim(token) {
       mode: "reset",
     };
   }
+  if (payload.purpose === "signin") {
+    return {
+      person: { id: person.id, fullName: person.fullName },
+      alreadyClaimed: false,
+      mode: "signin",
+    };
+  }
   return {
     person: { id: person.id, fullName: person.fullName },
     alreadyClaimed: Boolean(auth[person.id]?.passwordHash),
@@ -1216,7 +1223,9 @@ module.exports = {
   CALENDAR_FILE,
   isLocalMockMode,
   getLocalDatabase,
+  saveLocalDatabase,
   getLocalAuth,
+  saveLocalAuth,
   authenticateLocalMember,
   changeLocalMemberPassword,
   refreshLocalMemberSession,

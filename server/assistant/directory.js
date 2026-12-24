@@ -50,7 +50,7 @@ function publicCard(person) {
     city: safe.currentCity || "",
     country: safe.currentCountry || "",
     focus: Array.isArray(safe.focusTags) ? safe.focusTags : [],
-    affiliation: safe.affiliationOrInstitution || "",
+    affiliation: fence(clip(safe.affiliationOrInstitution, 160)),
     tagline: fence(clip(safe.shortProjectTagline, 240)),
     about: fence(clip(safe.expandedProjectDescription, 500)),
     lookingFor: fence(clip(safe.currentlyLookingFor, 220)),
