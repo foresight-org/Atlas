@@ -50,6 +50,15 @@ export function CommunityWelcome({ fullName, onDismiss, onShowProfile }: Communi
             <h2 className="mt-2 font-heading text-[1.65rem] leading-tight text-gray-900">
               {name ? `Welcome, ${name}.` : "Welcome."} This is the larger Foresight community.
             </h2>
+            {onShowProfile ? (
+              <ProfileVisibilityChoice
+                onShow={async () => {
+                  await onShowProfile();
+                  onDismiss();
+                }}
+                onKeepPrivate={onDismiss}
+              />
+            ) : null}
             <div id="community-welcome-body" className="mt-4 space-y-3 text-sm leading-relaxed text-gray-700">
               <p>
                 This atlas can help you connect with others in the community, and with the Foresight team.
@@ -77,15 +86,7 @@ export function CommunityWelcome({ fullName, onDismiss, onShowProfile }: Communi
               </li>
             </ul>
 
-            {onShowProfile ? (
-              <ProfileVisibilityChoice
-                onShow={async () => {
-                  await onShowProfile();
-                  onDismiss();
-                }}
-                onKeepPrivate={onDismiss}
-              />
-            ) : (
+            {onShowProfile ? null : (
               <Button type="button" className="mt-6 min-h-11 w-full" onClick={onDismiss}>
                 Enter the community
               </Button>
