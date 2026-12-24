@@ -1,14 +1,26 @@
 # Foresight Atlas
 
-**Internal community tool** — connecting grantees, fellows, nodees, alumni, and our programming. An interactive map of where the Foresight Institute community is, plus per-node programming (Berlin, San Francisco, Global), RSVPs, and check-ins.
+A map of the Foresight Institute community, with programming for each node. Live at [atlas.foresight.org](https://atlas.foresight.org).
 
-**Open source (MIT)** · **Private data** · **Self-host ready**
+![The Atlas globe before sign-in](docs/images/home.png)
 
-| Layer | Open? | Notes |
-|-------|-------|--------|
-| This repository (UI + API) | **Public** | Fork, run mock mode, open PRs |
-| Production roster / auth sheet | **Private** | Never committed; credentials via env only |
-| Live site | [atlas.foresight.org](https://atlas.foresight.org) | Invitation / claim-link gated |
+Signed out, the globe shows only how many people are in each city. Members sign in to see people.
+
+**Open source (MIT)** · **Private roster** · **Self-host ready**
+
+| | |
+|---|---|
+| This repository | Public. Runs locally on mock data, no keys needed |
+| The roster and sign-in sheet | Private. Never committed, credentials only through environment variables |
+| The live site | By invitation or claim link |
+
+## What it does
+
+- **Map.** One pin per person, with search and filters. The programs layer groups people by role. The community layer groups them by focus area.
+- **Programming.** Calendars for Berlin, San Francisco, and global events, with RSVPs and check-ins.
+- **Open to meet.** Members who share a booking link.
+- **Agents.** A member can connect their own agent with one line. It sees only what that member sees, and the member can disconnect it at any time.
+- **Matchmaking link.** People from [Foresight Matchmaking](https://foresightmatchmaker.app) can arrive as community accounts, private until they choose to be shown.
 
 New here? **[CONTRIBUTING.md](CONTRIBUTING.md)** · **[docs/README.md](docs/README.md)** · **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** · Security: **[.github/SECURITY.md](.github/SECURITY.md)**
 
